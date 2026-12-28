@@ -87,6 +87,8 @@ details { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; ba
 summary { padding: 10px 14px; font-weight: 600; cursor: pointer; }
 details[open] > summary { border-bottom: 1px solid var(--line); }
 details > div { padding: 4px 14px 12px; }
+.eg { margin: 10px 0 2px; padding: 8px 12px; border-left: 3px solid var(--accent-line); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.eg > :last-child { margin-bottom: 0; }
 .table { overflow-x: auto; margin: 10px 0; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
 th, td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -402,8 +404,30 @@ const nums = lines[1].split(' ').map(Number);</pre>
   <li>Sắp xếp dựa trên so sánh không thể nhanh hơn O(n log n) trong trường hợp xấu nhất. Counting và bucket sort vượt được vì không so sánh; <code>k</code> là khoảng giá trị (counting) hoặc số bucket.</li>
   <li><code>Array.prototype.sort</code> của JavaScript ổn định từ ES2019 và chạy O(n log n).</li>
 </ul>
+<div class="eg"><b>Ví dụ thực tế.</b> Danh sách giao dịch đang xếp theo thời gian. Sắp xếp lại theo số tiền bằng một thuật toán ổn định thì các giao dịch cùng số tiền vẫn giữ thứ tự thời gian; thuật toán không ổn định có thể xáo chúng. Insertion sort hợp khi thêm 3 giao dịch mới vào danh sách 1.000 giao dịch đã xếp sẵn. Counting sort hợp khi xếp 10 triệu người dùng theo tuổi: khoảng giá trị chỉ từ 0 tới 120.</div>
+<details><summary>Các mẫu giải thuật gặp ở đâu trong sản phẩm thật?</summary><div>
+<div class="table"><table>
+  <tr><th>Mẫu</th><th>Việc thật dùng nó</th></tr>
+  <tr><td>Hash map, Set</td><td>Tra người dùng theo số điện thoại; phát hiện mã giao dịch bị gửi trùng</td></tr>
+  <tr><td>Two pointers</td><td>Đối soát hai danh sách giao dịch đã xếp theo mã, của hệ thống mình và của ngân hàng, để tìm giao dịch lệch</td></tr>
+  <tr><td>Sliding window</td><td>Rate limiting: đếm số request của một người trong 60 giây gần nhất</td></tr>
+  <tr><td>Prefix sum</td><td>Trả lời nhanh "tổng chi tiêu từ ngày A tới ngày B" trên biểu đồ thống kê</td></tr>
+  <tr><td>Binary search</td><td>Tìm giao dịch đầu tiên sau một thời điểm trong danh sách đã xếp; <code>git bisect</code> tìm commit gây lỗi</td></tr>
+  <tr><td>Stack</td><td>Nút hoàn tác; kiểm tra ngoặc trong công thức tính phí; nút quay lại của trình duyệt</td></tr>
+  <tr><td>Linked list cùng hash map</td><td>LRU cache: bỏ mục lâu nhất chưa dùng khi bộ nhớ đầy</td></tr>
+  <tr><td>Cây, DFS và BFS</td><td>Cây danh mục sản phẩm, cây thư mục, cây bình luận trả lời lồng nhau</td></tr>
+  <tr><td>Đồ thị, BFS</td><td>Gợi ý bạn bè qua bạn chung; truy vết dòng tiền qua nhiều tài khoản</td></tr>
+  <tr><td>Topological sort</td><td>Thứ tự cài các gói phụ thuộc nhau; thứ tự chạy các bước của một pipeline</td></tr>
+  <tr><td>Union-Find</td><td>Gom các tài khoản dùng chung thiết bị hoặc thẻ thành một cụm nghi gian lận</td></tr>
+  <tr><td>Heap</td><td>Top 10 người chi tiêu nhiều nhất; hàng đợi việc có độ ưu tiên</td></tr>
+  <tr><td>Quy hoạch động</td><td><code>git diff</code> so hai phiên bản của một file (chuỗi con chung dài nhất); gợi ý sửa lỗi gõ trong ô tìm kiếm (edit distance); đổi tiền bằng ít tờ nhất</td></tr>
+  <tr><td>Greedy và khoảng</td><td>Gộp các khung giờ khuyến mãi chồng nhau; xếp nhiều cuộc họp nhất vào một phòng</td></tr>
+  <tr><td>Backtracking</td><td>Liệt kê mọi cách ghép sản phẩm thành combo trong một ngân sách</td></tr>
+</table></div>
+</div></details>
 <details><summary>Hash table hoạt động thế nào? Va chạm (collision) là gì?</summary><div>
 <p>Hàm băm đổi khoá thành một chỉ số trong mảng. Hai khoá khác nhau ra cùng chỉ số là va chạm. Hai cách xử lý: <b>chaining</b> (mỗi ô giữ một danh sách các phần tử) và <b>open addressing</b> (tìm ô trống kế tiếp). Tra cứu trung bình O(1); xấu nhất O(n) khi mọi khoá dồn vào một ô. Khi tỉ lệ lấp đầy (load factor) vượt ngưỡng, bảng được mở rộng và băm lại toàn bộ, tốn O(n) cho lần đó nhưng tính trung bình mỗi lần thêm vẫn là O(1).</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Tra người dùng theo số điện thoại trong 30 triệu tài khoản: hàm băm đổi số điện thoại thành một ô của mảng và đọc thẳng ô đó, thay vì so lần lượt 30 triệu dòng. Hai số điện thoại ra cùng một ô (va chạm) thì nằm chung danh sách của ô, và chỉ phải so trong danh sách ngắn đó.</div>
 </div></details>
 <details><summary>Chọn cấu trúc dữ liệu nào cho tình huống nào?</summary><div>
 <div class="table"><table>
@@ -427,6 +451,7 @@ const nums = lines[1].split(' ').map(Number);</pre>
   <li><b>BST:</b> mọi nút bên trái nhỏ hơn nút cha, mọi nút bên phải lớn hơn. Tìm, thêm, xoá tốn O(h) với h là chiều cao: O(log n) khi cây cân bằng, O(n) khi cây lệch thành một đường (chèn dữ liệu đã sắp xếp). AVL và Red-Black tree tự cân bằng để giữ O(log n). Duyệt inorder cho dãy tăng dần.</li>
   <li><b>Heap:</b> cây nhị phân đầy đủ, lưu trong mảng; với min-heap, nút cha nhỏ hơn hoặc bằng hai con. Chỉ bảo đảm đỉnh là nhỏ nhất, không phải dãy đã sắp xếp. Xem đỉnh O(1), thêm và lấy đỉnh O(log n), dựng heap từ n phần tử O(n). Con của nút <code>i</code> ở <code>2i + 1</code> và <code>2i + 2</code>.</li>
 </ul>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>TreeMap</code> của Java là một cây tìm kiếm cân bằng: giữ bảng phí theo mức tiền, rồi hỏi "mức phí áp dụng cho 350.000 đồng" bằng <code>floorEntry(350000)</code> trong O(log n): nó trả về mốc gần nhất không vượt quá 350.000 kèm mức phí của mốc đó. Heap: lấy 10 người chi tiêu nhiều nhất trong 1 triệu người bằng một min-heap luôn giữ 10 phần tử, mỗi người chỉ cần so với đỉnh heap và thay vào nếu lớn hơn, không cần sắp xếp cả 1 triệu.</div>
 </div></details>
 <details><summary>Đồ thị: biểu diễn và các thuật toán cần nhớ?</summary><div>
 <ul>
@@ -435,9 +460,11 @@ const nums = lines[1].split(' ').map(Number);</pre>
   <li><b>Dijkstra:</b> đường đi ngắn nhất với trọng số không âm, O((V + E) log V) khi dùng heap. Có trọng số âm thì dùng Bellman-Ford, O(V × E).</li>
   <li><b>Topological sort:</b> chỉ có trên đồ thị có hướng không chu trình (DAG).</li>
 </ul>
+<div class="eg"><b>Ví dụ thực tế.</b> Coi mỗi tài khoản là một đỉnh và mỗi lần chuyển tiền là một cạnh có hướng. BFS từ một tài khoản bị báo lừa đảo tìm ra mọi tài khoản cách nó tối đa hai bước chuyển. DFS phát hiện tiền chạy vòng A → B → C → A. Dijkstra là thuật toán sau tính năng tìm đường của ứng dụng bản đồ, với trọng số là thời gian đi mỗi đoạn. Topological sort cho thứ tự cài các gói phụ thuộc nhau: gói nào được gói khác cần thì cài trước.</div>
 </div></details>
 <details><summary>Đệ quy tốn bộ nhớ thế nào? Memoization là gì?</summary><div>
 <p>Mỗi lời gọi chưa trả về chiếm một khung trên call stack, nên bộ nhớ là O(độ sâu): binary search đệ quy O(log n), duyệt cây O(h), Fibonacci đệ quy thường O(n) bộ nhớ nhưng O(2<sup>n</sup>) thời gian. Memoization lưu kết quả của các lời gọi đã tính để không tính lại, đưa Fibonacci về O(n) thời gian. Đệ quy nào cũng cần trường hợp gốc và mỗi lời gọi phải tiến gần hơn tới nó.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Tính dung lượng một thư mục: dung lượng của nó bằng tổng dung lượng các thư mục con, độ sâu đệ quy bằng số tầng thư mục. Memoization: hàm tìm số tờ ít nhất để trả 50.000 đồng thử từng mệnh giá rồi gọi lại chính nó với số tiền còn lại; cùng một số tiền còn lại (ví dụ 30.000) bị hỏi lại rất nhiều lần qua các thứ tự trả khác nhau. Lưu kết quả theo số tiền còn lại thì mỗi số tiền chỉ tính một lần. Đây chính là bài Coin Change ở mục quy hoạch động.</div>
 </div></details>
 <details><summary>Đọc độ phức tạp từ một đoạn code thế nào?</summary><div>
 <ul>
@@ -447,6 +474,7 @@ const nums = lines[1].split(' ').map(Number);</pre>
   <li>Đệ quy chia đôi rồi làm việc O(n) ở mỗi tầng (merge sort): O(n log n). Đệ quy hai nhánh không chia nhỏ (Fibonacci): O(2<sup>n</sup>).</li>
   <li>Bỏ hằng số và số hạng nhỏ: O(2n + 5) là O(n).</li>
 </ul>
+<div class="eg"><b>Ví dụ thực tế.</b> Tìm giao dịch trùng mã trong 100.000 giao dịch. So từng cặp bằng hai vòng lặp là khoảng 5 tỉ phép so, O(n²), mất nhiều giây. Duyệt một vòng và hỏi một <code>Set</code> "mã này đã gặp chưa" là 100.000 phép, O(n), xong trong vài mili giây.</div>
 </div></details>
 </article>
 
@@ -1003,15 +1031,19 @@ function checkout(method: PaymentMethod, amount: number) {
 <details><summary>Interface khác abstract class thế nào?</summary><div>
 <p>Interface chỉ mô tả hình dạng (method và thuộc tính phải có), không có code; một lớp implement được nhiều interface. Abstract class có thể chứa cả code dùng chung lẫn method trừu tượng; một lớp chỉ kế thừa được một lớp cha. Dùng interface để định nghĩa hợp đồng giữa các phần; dùng abstract class khi các lớp con thật sự chia sẻ phần cài đặt.</p>
 <p>Trong TypeScript, interface biến mất sau khi biên dịch, còn abstract class vẫn là một class lúc chạy.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Interface <code>Notifier</code> có một method <code>send(userId, message)</code>; ba lớp <code>SmsNotifier</code>, <code>EmailNotifier</code>, <code>PushNotifier</code> không chia sẻ dòng code nào, chỉ chung hợp đồng. Abstract class <code>BaseReport</code> viết sẵn <code>export()</code> (mở file, ghi tiêu đề, đóng file) và để lớp con tự viết <code>buildRows()</code>: <code>MonthlyReport</code> và <code>TaxReport</code> dùng chung phần mở, ghi, đóng.</div>
 </div></details>
 <details><summary>Overloading khác overriding thế nào?</summary><div>
 <p><b>Overriding:</b> lớp con định nghĩa lại method của lớp cha, cùng tên và cùng tham số; quyết định lúc chạy. <b>Overloading:</b> nhiều method cùng tên, khác tham số; quyết định lúc biên dịch. JavaScript không có overloading thật (định nghĩa sau đè định nghĩa trước); TypeScript chỉ cho khai báo nhiều chữ ký trên một phần cài đặt.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Overriding: <code>SavingsAccount.monthlyInterest()</code> viết lại <code>Account.monthlyInterest()</code> để tính theo lãi suất tiết kiệm; lời gọi <code>account.monthlyInterest()</code> chạy bản nào là tuỳ đối tượng thật lúc chạy. Overloading trong Java: <code>transfer(to, amount)</code> và <code>transfer(to, amount, note)</code> cùng tên, trình biên dịch chọn theo số tham số.</div>
 </div></details>
 <details><summary>Vì sao nói "ưu tiên composition hơn inheritance"?</summary><div>
 <p>Kế thừa buộc lớp con vào chi tiết của lớp cha: sửa lớp cha có thể làm hỏng mọi lớp con, và cây kế thừa sâu khó đổi. Composition ghép đối tượng từ các phần nhỏ được truyền vào, nên thay một phần mà không đụng phần khác và dễ test hơn. Chỉ kế thừa khi quan hệ đúng là "là một" (is-a) và lớp con thay được lớp cha ở mọi chỗ.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Kế thừa: <code>PremiumUser extends User</code> và <code>MerchantUser extends User</code>; đến khi có một người bán hàng hạng premium thì cây kế thừa không diễn tả được. Composition: <code>User</code> giữ một <code>FeePolicy</code> được truyền vào; đổi cách tính phí là truyền một đối tượng khác, không cần tạo lớp con mới.</div>
 </div></details>
 <details><summary>JavaScript có class thật không? Prototype là gì?</summary><div>
 <p><code>class</code> trong JavaScript là cú pháp gọn cho cơ chế prototype. Mỗi object có một liên kết tới prototype của nó; khi đọc một thuộc tính không có trên object, engine tìm ngược lên chuỗi prototype cho tới <code>null</code>. Method khai báo trong class nằm trên <code>ClassName.prototype</code>, nên mọi instance dùng chung một bản. Trường bắt đầu bằng <code>#</code> là private thật, lúc chạy cũng không truy cập được từ ngoài.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Tạo 1.000 đối tượng <code>Wallet</code> từ một class: method <code>deposit</code> chỉ có một bản trên <code>Wallet.prototype</code>, không phải 1.000 bản. Gọi <code>wallet.toString()</code> vẫn chạy dù class không khai báo, vì engine tìm ngược lên tới <code>Object.prototype</code>.</div>
 </div></details>
 </article>
 
@@ -1026,6 +1058,7 @@ function checkout(method: PaymentMethod, amount: number) {
   <li><b>D, Dependency Inversion:</b> phần nghiệp vụ phụ thuộc vào interface, không phụ thuộc vào chi tiết như database hay thư viện HTTP.</li>
 </ul>
 <p>Ví dụ từ dự án của bạn: usecase gọi qua một repository, nên test thay được database thật bằng bản giả. Đó là chữ D.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <ul><li><b>S:</b> <code>TransferService</code> vừa trừ tiền, vừa gửi SMS, vừa xuất biên lai PDF; sửa mẫu SMS phải mở file chứa code trừ tiền. Tách thành <code>TransferService</code>, <code>Notifier</code>, <code>ReceiptPrinter</code>.</li><li><b>O:</b> thêm thanh toán bằng mã QR bằng cách viết class <code>QrPayment implements PaymentMethod</code>; hàm <code>checkout</code> không phải sửa.</li><li><b>L:</b> <code>FixedDepositAccount extends Account</code> nhưng <code>withdraw()</code> luôn ném lỗi; mọi nơi đang gọi <code>account.withdraw()</code> bị hỏng khi nhận lớp con này.</li><li><b>I:</b> interface <code>Account</code> có 10 method, trong khi màn hình xem số dư chỉ cần <code>getBalance()</code>. Tách ra <code>BalanceReader</code>.</li></ul></div>
 </div></details>
 <details><summary>Kể vài design pattern và nơi bạn đã gặp.</summary><div>
 <div class="table"><table>
@@ -1040,6 +1073,7 @@ function checkout(method: PaymentMethod, amount: number) {
 </div></details>
 <details><summary>Coupling, cohesion và dependency injection là gì?</summary><div>
 <p><b>Coupling</b> là mức phụ thuộc giữa các module; càng thấp thì sửa một chỗ càng ít ảnh hưởng chỗ khác. <b>Cohesion</b> là mức liên quan của những thứ nằm chung một module; càng cao càng tốt. <b>Dependency injection</b> là truyền phụ thuộc từ ngoài vào (qua tham số hoặc constructor) thay vì tự tạo bên trong, nhờ đó giảm coupling và thay được bản giả khi test.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Coupling cao: <code>OrderService</code> tự gọi <code>new MySqlOrderRepository()</code> bên trong, nên không test được nếu thiếu MySQL và đổi database là phải sửa service. Dependency injection: <code>new OrderService(orderRepository)</code>, test truyền vào một bản giả lưu trong bộ nhớ. Cohesion thấp: một file <code>utils</code> chứa cả định dạng tiền, gửi email và tính thuế.</div>
 </div></details>
 </article>
 </section>
@@ -1145,6 +1179,7 @@ HAVING COUNT(*) &gt; 1;</pre>
 <header><h3>Index</h3><label class="done"><input type="checkbox" data-k="db-index">Đã nắm</label></header>
 <details><summary>Index là gì, được gì và mất gì?</summary><div>
 <p>Index là một cấu trúc phụ (thường là B-tree) giữ giá trị cột theo thứ tự kèm con trỏ tới dòng, để tìm trong O(log n) thay vì quét cả bảng. Đổi lại: tốn chỗ lưu, và mỗi lần <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> phải cập nhật thêm index nên ghi chậm hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bảng <code>transactions</code> có 50 triệu dòng. Màn hình lịch sử của một người chạy <code>WHERE user_id = 42</code>: không có index thì database đọc cả 50 triệu dòng, mất hàng giây; có index trên <code>user_id</code> thì đi qua vài tầng của B-tree rồi đọc đúng vài chục dòng, mất vài mili giây. Giá phải trả: mỗi giao dịch mới phải ghi thêm một mục vào index.</div>
 </div></details>
 <details><summary>Khi nào index không được dùng?</summary><div>
 <ul>
@@ -1154,9 +1189,11 @@ HAVING COUNT(*) &gt; 1;</pre>
   <li>Index nhiều cột <code>(a, b)</code> mà chỉ lọc theo <code>b</code>: index chỉ dùng được theo tiền tố bên trái.</li>
 </ul>
 <p>Kiểm tra bằng <code>EXPLAIN</code> (thêm <code>ANALYZE</code> để chạy thật): xem database chọn quét index hay quét tuần tự.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Tìm người dùng theo bốn số cuối điện thoại bằng <code>LIKE '%6789'</code> phải quét cả bảng; tìm theo đầu số <code>LIKE '0912%'</code> thì dùng được index, vì các số cùng đầu nằm liền nhau trong B-tree (MySQL dùng ngay; PostgreSQL cần index tạo với <code>text_pattern_ops</code> nếu database không dùng collation C; tự kiểm tra bằng <code>EXPLAIN</code>). Index <code>(user_id, created_at)</code> giống danh bạ xếp theo họ rồi tới tên: chỉ biết tên mà không biết họ thì phải lật từng trang.</div>
 </div></details>
 <details><summary>Primary key, unique key, foreign key khác nhau thế nào?</summary><div>
 <p><b>Primary key:</b> định danh dòng, duy nhất và không NULL, mỗi bảng một cái. <b>Unique:</b> duy nhất nhưng không phải định danh chính, một bảng có thể có nhiều. <b>Foreign key:</b> giá trị phải tồn tại ở bảng được tham chiếu, giữ toàn vẹn tham chiếu. Ràng buộc đặt ở database chặn được cả những đường ghi mà code ứng dụng bỏ sót.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>users.id</code> là primary key. <code>users.phone</code> là unique: hai tài khoản không thể trùng số điện thoại, kể cả khi code quên kiểm tra. <code>transactions.user_id</code> là foreign key tới <code>users.id</code>: không tạo được giao dịch cho một người dùng không tồn tại, và mặc định không xoá được người dùng còn giao dịch (PostgreSQL và MySQL InnoDB; SQLite chỉ kiểm tra foreign key sau khi chạy <code>PRAGMA foreign_keys = ON</code>).</div>
 </div></details>
 </article>
 
@@ -1170,6 +1207,7 @@ HAVING COUNT(*) &gt; 1;</pre>
   <li><b>Isolation:</b> các transaction chạy đồng thời không làm hỏng kết quả của nhau.</li>
   <li><b>Durability:</b> đã commit thì không mất, kể cả khi máy sập ngay sau đó.</li>
 </ul>
+<div class="eg"><b>Ví dụ thực tế.</b> <b>Consistency:</b> có ràng buộc <code>balance &gt;= 0</code> thì transaction nào làm số dư âm sẽ bị từ chối. <b>Isolation:</b> trong lúc đang chuyển 100 từ A sang B, một báo cáo cộng tổng số dư chạy song song không được thấy trạng thái A đã bị trừ mà B chưa được cộng. <b>Durability:</b> màn hình vừa báo "chuyển thành công" thì máy chủ mất điện; bật lại giao dịch vẫn còn, vì database ghi nhật ký xuống đĩa trước khi báo commit.</div>
 </div></details>
 <details><summary>Các mức isolation và hiện tượng mà mỗi mức chặn?</summary><div>
 <div class="table"><table>
@@ -1180,6 +1218,7 @@ HAVING COUNT(*) &gt; 1;</pre>
   <tr><td>Serializable</td><td>Chặn</td><td>Chặn</td><td>Chặn</td></tr>
 </table></div>
 <p><b>Dirty read:</b> đọc dữ liệu chưa commit của transaction khác. <b>Non-repeatable read:</b> đọc cùng một dòng hai lần ra hai giá trị. <b>Phantom read:</b> chạy cùng một truy vấn hai lần ra số dòng khác nhau. PostgreSQL mặc định Read Committed; MySQL InnoDB mặc định Repeatable Read.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <b>Dirty read:</b> A đang chuyển tiền, đã trừ ví nhưng chưa commit; B đọc thấy số dư đã trừ; A rollback, vậy B đã dùng một con số chưa từng tồn tại. <b>Non-repeatable read:</b> một báo cáo đọc số dư ví là 100, lát sau trong cùng transaction đọc lại ra 70 vì có người vừa commit lệnh rút 30. <b>Phantom read:</b> đếm giao dịch hôm nay ra 10, đếm lại trong cùng transaction ra 11 vì một giao dịch mới vừa được commit.</div>
 </div></details>
 <details><summary>Hai request cùng trừ tiền một ví. Làm sao để số dư không âm?</summary><div>
 <p>Lỗi nằm ở chuỗi "đọc số dư, kiểm tra trong code, rồi ghi": hai request cùng đọc 100, cùng thấy đủ, cùng trừ 80. Các cách sửa:</p>
@@ -1192,6 +1231,7 @@ HAVING COUNT(*) &gt; 1;</pre>
 </div></details>
 <details><summary>Deadlock trong database xảy ra khi nào? Tránh thế nào?</summary><div>
 <p>Transaction A giữ khoá dòng 1 và chờ dòng 2, trong khi B giữ dòng 2 và chờ dòng 1. Database phát hiện và huỷ một bên. Cách tránh: luôn khoá theo cùng một thứ tự (ví dụ theo id tăng dần), giữ transaction ngắn, và thử lại khi bị huỷ.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> An chuyển tiền cho Bình đúng lúc Bình chuyển tiền cho An. Transaction thứ nhất khoá ví của An rồi chờ ví của Bình; transaction thứ hai khoá ví của Bình rồi chờ ví của An. Nếu cả hai luôn khoá ví có id nhỏ hơn trước, transaction đến sau phải chờ ngay ở ví đầu tiên và không có vòng chờ nào hình thành.</div>
 </div></details>
 </article>
 
@@ -1204,18 +1244,23 @@ HAVING COUNT(*) &gt; 1;</pre>
   <li><b>3NF:</b> đạt 2NF và cột không khoá không phụ thuộc vào cột không khoá khác (ví dụ không lưu tên thành phố cạnh mã thành phố trong bảng người dùng).</li>
 </ul>
 <p>Mục đích là mỗi sự thật chỉ lưu ở một nơi, nên không thể sửa chỗ này mà quên chỗ kia. Phi chuẩn hoá có chủ đích (lưu sẵn tổng, nhân bản cột) là để đọc nhanh hơn, đổi lấy công giữ đồng bộ.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <b>Vi phạm 1NF:</b> cột <code>phones</code> chứa "0912..., 0987..."; tách thành bảng <code>user_phones</code>, mỗi số một dòng. <b>Vi phạm 2NF:</b> bảng <code>order_items(order_id, product_id, product_name, quantity)</code> có khoá ghép <code>(order_id, product_id)</code>, nhưng <code>product_name</code> chỉ phụ thuộc <code>product_id</code>; chuyển nó sang bảng <code>products</code>. <b>Phi chuẩn hoá có chủ đích:</b> lưu sẵn <code>balance</code> trong bảng <code>wallets</code> thay vì cộng lại mọi giao dịch mỗi lần mở ứng dụng.</div>
 </div></details>
 <details><summary>Vấn đề N+1 query là gì?</summary><div>
 <p>Lấy danh sách N dòng bằng một truy vấn, rồi với mỗi dòng lại chạy thêm một truy vấn lấy dữ liệu liên quan: tổng cộng N + 1 lần đi về database. Sửa bằng <code>JOIN</code>, hoặc gom id rồi lấy một lần với <code>WHERE id IN (...)</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Màn hình hiện 20 giao dịch gần nhất, mỗi dòng kèm tên người nhận. Code lấy 20 giao dịch bằng 1 truy vấn, rồi trong vòng lặp lấy tên từng người nhận bằng 20 truy vấn nữa: 21 lần đi về database. Sửa bằng một câu <code>JOIN users</code> (1 lần), hoặc gom 20 id rồi <code>WHERE id IN (...)</code> (2 lần).</div>
 </div></details>
 <details><summary>SQL và NoSQL: chọn khi nào?</summary><div>
 <p>Database quan hệ khi dữ liệu có quan hệ rõ, cần transaction và ràng buộc (tiền, đơn hàng). NoSQL khi cấu trúc linh hoạt, cần ghi rất nhiều hoặc mở rộng ngang dễ, và chấp nhận nhất quán yếu hơn: key-value (Redis) cho cache và session, document (MongoDB) cho dữ liệu dạng tài liệu, wide-column cho log và chuỗi thời gian.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Trong cùng một ví điện tử: số dư và giao dịch nằm ở database quan hệ vì cần transaction; mã OTP tự hết hạn sau 5 phút và phiên đăng nhập nằm ở Redis; nội dung các trang khuyến mãi, mỗi chiến dịch một cấu trúc khác nhau, nằm ở một document database.</div>
 </div></details>
 <details><summary>DELETE, TRUNCATE, DROP khác nhau thế nào?</summary><div>
 <p><code>DELETE</code> xoá từng dòng theo điều kiện, chạy trigger. <code>TRUNCATE</code> xoá sạch mọi dòng rất nhanh, không theo điều kiện. <code>DROP</code> xoá luôn cả bảng và cấu trúc của nó.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>DELETE FROM sessions WHERE expires_at &lt; now()</code> dọn các phiên hết hạn mỗi đêm. <code>TRUNCATE staging_import</code> xoá sạch bảng tạm trước mỗi lần nhập file đối soát. <code>DROP TABLE old_reports</code> khi bỏ hẳn một tính năng.</div>
 </div></details>
 <details><summary>SQL injection là gì và chặn thế nào?</summary><div>
 <p>Ghép chuỗi input của người dùng vào câu SQL khiến input được chạy như lệnh. Chặn bằng truy vấn có tham số (prepared statement): input luôn được coi là dữ liệu. ORM và query builder làm việc này sẵn, miễn là không tự ghép chuỗi SQL thô.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Code đăng nhập ghép chuỗi <code>"SELECT * FROM users WHERE phone = '" + input + "'"</code>. Người dùng nhập <code>' OR '1'='1</code>, điều kiện thành luôn đúng và truy vấn trả về mọi người dùng. Với truy vấn có tham số <code>WHERE phone = ?</code>, cả chuỗi đó chỉ là một số điện thoại không tồn tại.</div>
 </div></details>
 </article>
 </section>
@@ -1235,6 +1280,7 @@ HAVING COUNT(*) &gt; 1;</pre>
   <tr><td>DELETE</td><td>Xoá</td><td>Không</td><td>Có</td></tr>
 </table></div>
 <p><b>Safe:</b> không đổi trạng thái server. <b>Idempotent:</b> gọi một lần hay nhiều lần thì trạng thái cuối như nhau.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>GET /wallets/42</code> (xem số dư) gọi 10 lần không đổi gì: safe. <code>PUT /users/42/profile</code> với cùng nội dung gọi 3 lần, hồ sơ vẫn như sau lần đầu: idempotent. <code>POST /transfers</code> gọi 3 lần là 3 lệnh chuyển tiền: không idempotent, vì vậy mới cần <code>Idempotency-Key</code>. <code>DELETE /cards/7</code> gọi lần hai thì thẻ vẫn ở trạng thái đã xoá: idempotent.</div>
 <div class="table"><table>
   <tr><th>Mã</th><th>Nghĩa</th><th>Mã</th><th>Nghĩa</th></tr>
   <tr><td>200</td><td>Thành công</td><td>401</td><td>Chưa xác thực (chưa đăng nhập)</td></tr>
@@ -1245,6 +1291,7 @@ HAVING COUNT(*) &gt; 1;</pre>
   <tr><td>400</td><td>Request sai</td><td>429</td><td>Quá nhiều request</td></tr>
   <tr><td>500</td><td>Lỗi server</td><td>502 / 503 / 504</td><td>Gateway lỗi / quá tải / hết thời gian chờ</td></tr>
 </table></div>
+<div class="eg"><b>Ví dụ thực tế.</b> Cùng một API chuyển tiền: body không phải JSON hợp lệ trả 400; chưa đăng nhập trả 401; chuyển từ ví của người khác trả 403; gọi <code>GET /transfers/999</code> với mã giao dịch không tồn tại trả 404; body đúng cú pháp nhưng thiếu <code>amount</code>, ví nhận không tồn tại hoặc số tiền vượt hạn mức trong ngày thì thường trả 422 (có nhóm dùng 400 cho mọi lỗi dữ liệu, quan trọng là thống nhất); gọi quá 5 lần một phút trả 429; code ném lỗi chưa được xử lý trả 500; ngân hàng phía sau không trả lời kịp trả 504.</div>
 <details><summary>PUT khác PATCH thế nào? Tạo thành công trả 200 hay 201?</summary><div>
 <p><code>PUT</code> thay <b>toàn bộ</b> tài nguyên bằng dữ liệu gửi lên (trường không gửi coi như bị bỏ), nên gọi lại nhiều lần vẫn ra cùng kết quả. <code>PATCH</code> chỉ sửa các trường được gửi; có idempotent hay không tuỳ nội dung (đặt <code>name = 'An'</code> thì có, "tăng số dư thêm 10" thì không).</p>
 <p>Tạo tài nguyên thành công trả <b>201 Created</b>, kèm header <code>Location</code> trỏ tới tài nguyên mới. Xoá thành công mà không có gì để trả thì <b>204 No Content</b>. Tạo trùng (email đã tồn tại) là <b>409 Conflict</b>.</p>
@@ -1255,9 +1302,11 @@ HAVING COUNT(*) &gt; 1;</pre>
 </div></details>
 <details><summary>REST "stateless" nghĩa là gì? Vậy có được dùng database không?</summary><div>
 <p>Stateless nghĩa là server không giữ ngữ cảnh của client giữa các request; mỗi request tự mang đủ thông tin để xử lý (ví dụ token xác thực). Nó không cấm lưu dữ liệu: tài nguyên vẫn nằm trong database. Nhờ stateless, request nào cũng có thể tới server nào, nên mở rộng ngang dễ.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Request đăng nhập tới máy chủ A, request xem số dư ngay sau đó tới máy chủ B. B vẫn xử lý được vì request mang theo token, B không cần A "nhớ" gì. Ngược lại, nếu A giữ giỏ hàng trong bộ nhớ của riêng nó thì request tới B sẽ thấy giỏ hàng trống: đó là stateful.</div>
 </div></details>
 <details><summary>REST API là gì? Thiết kế thế nào là tốt?</summary><div>
 <p>REST coi mọi thứ là tài nguyên có URL, thao tác bằng method HTTP, và server không giữ trạng thái giữa các request. Thực hành tốt: URL là danh từ số nhiều (<code>/users/42/transactions</code>), method thể hiện hành động, mã trạng thái đúng nghĩa, lỗi trả về theo một cấu trúc thống nhất, có phân trang và lọc cho danh sách, có phiên bản (<code>/v1</code>) khi API công khai.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Chưa tốt: <code>POST /createTransfer</code>, <code>GET /getUserTransactions?id=42</code>, và trả 200 kèm <code>{"error": "not found"}</code>. Tốt hơn: <code>POST /transfers</code>, <code>GET /users/42/transactions?status=success&amp;limit=20</code>, và trả 404 với thân lỗi cùng một cấu trúc như mọi lỗi khác.</div>
 </div></details>
 <details><summary>Điều gì xảy ra khi gõ một URL và nhấn Enter?</summary><div>
 <ol>
@@ -1274,9 +1323,11 @@ HAVING COUNT(*) &gt; 1;</pre>
 </div></details>
 <details><summary>Phân trang offset và cursor khác nhau thế nào?</summary><div>
 <p><b>Offset</b> (<code>LIMIT 20 OFFSET 40</code>): đơn giản, nhảy được tới trang bất kỳ, nhưng chậm dần khi offset lớn và bị lệch khi dữ liệu thay đổi giữa hai lần gọi. <b>Cursor</b> (<code>WHERE id &lt; :last_id ORDER BY id DESC LIMIT 20</code>): nhanh đều nhờ index và ổn định khi có dòng mới, nhưng chỉ đi tới và lui tuần tự. Lịch sử giao dịch và feed nên dùng cursor.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bạn đang xem trang 2 của lịch sử giao dịch thì có một giao dịch mới. Với offset, mọi dòng bị đẩy xuống một vị trí, nên trang 3 lặp lại dòng cuối của trang 2. Với cursor "các giao dịch có id nhỏ hơn 5310", giao dịch mới không ảnh hưởng tới trang kế tiếp.</div>
 </div></details>
 <details><summary>HTTP cache hoạt động thế nào?</summary><div>
 <p><code>Cache-Control: max-age=...</code> cho trình duyệt dùng lại bản đã lưu mà không hỏi server. Hết hạn thì trình duyệt hỏi lại kèm <code>If-None-Match</code> (giá trị <code>ETag</code>); nội dung chưa đổi thì server trả 304 không kèm thân. File tĩnh có hash trong tên thì cache rất lâu; HTML thì <code>no-cache</code> để luôn hỏi lại.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> File <code>app.3f9a1c.js</code> trả về <code>Cache-Control: max-age=31536000, immutable</code>: lần sau mở trang trình duyệt không tải lại; bản mới sẽ mang tên khác. Ảnh đại diện có <code>ETag: "v7"</code>: trình duyệt hỏi lại kèm <code>If-None-Match: "v7"</code>, server trả 304 chỉ gồm header thay vì gửi lại cả ảnh 200 KB.</div>
 </div></details>
 </article>
 
@@ -1285,22 +1336,28 @@ HAVING COUNT(*) &gt; 1;</pre>
 <details><summary>Session cookie và JWT khác nhau thế nào?</summary><div>
 <p><b>Session:</b> server lưu trạng thái đăng nhập, trình duyệt chỉ giữ một id ngẫu nhiên trong cookie. Thu hồi dễ (xoá session), nhưng mỗi request phải tra cứu. <b>JWT:</b> token tự chứa thông tin và chữ ký, server kiểm tra chữ ký mà không cần tra cứu, hợp với nhiều dịch vụ; khó thu hồi trước hạn, nên thường để hạn ngắn và kèm refresh token.</p>
 <p>Cookie nên có <code>HttpOnly</code> (JavaScript không đọc được, giảm hại của XSS), <code>Secure</code> (chỉ gửi qua HTTPS) và <code>SameSite</code> (giảm CSRF).</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Một tài khoản bị lộ cần khoá ngay. Với session: xoá dòng session, request kế tiếp bị từ chối. Với JWT hạn 15 phút: token đã phát vẫn dùng được tới khi hết hạn, trừ khi server giữ thêm một danh sách thu hồi. Ở chiều ngược lại, mười dịch vụ cùng kiểm tra một JWT bằng khoá công khai mà không dịch vụ nào phải gọi tới kho session.</div>
 </div></details>
 <details><summary>Authentication khác authorization thế nào?</summary><div>
 <p>Authentication trả lời "bạn là ai" (đăng nhập); thất bại là 401. Authorization trả lời "bạn được làm gì" (phân quyền); thất bại là 403. Phân quyền phải kiểm tra ở server; ẩn nút ở giao diện chỉ là tiện cho người dùng.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> An đăng nhập đúng mật khẩu: authentication đã qua. An gọi <code>GET /wallets/7/transactions</code> trong khi ví 7 là của Bình: server phải trả 403. Quên kiểm tra bước này là lỗi IDOR: đổi một con số trên URL là đọc được dữ liệu của người khác.</div>
 </div></details>
 <details><summary>CORS là gì? Vì sao có preflight?</summary><div>
 <p>Trình duyệt mặc định chặn JavaScript của trang ở origin A đọc response từ origin B (same-origin policy). CORS là cách server B khai báo origin nào được phép, qua header <code>Access-Control-Allow-Origin</code>. Với request "không đơn giản" (method khác GET/POST/HEAD, có header tuỳ chỉnh hoặc <code>Content-Type: application/json</code>), trình duyệt gửi trước một request <code>OPTIONS</code> để hỏi. CORS do trình duyệt thực thi: gọi từ server hoặc <code>curl</code> thì không bị chặn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Trang <code>https://shop.example</code> gọi <code>fetch('https://api.pay.example/balance')</code>. Trình duyệt gửi kèm <code>Origin: https://shop.example</code>; nếu response không có <code>Access-Control-Allow-Origin</code> khớp thì JavaScript của trang không đọc được kết quả. Với request đơn giản, request vẫn tới server, nên CORS không thay được việc xác thực.</div>
 </div></details>
 <details><summary>XSS và CSRF là gì, chặn thế nào?</summary><div>
 <p><b>XSS:</b> kẻ tấn công chèn được script chạy trong trang của bạn, từ đó đọc dữ liệu hoặc gửi request thay người dùng. Chặn: escape mọi dữ liệu khi đưa vào HTML (React làm sẵn, trừ <code>dangerouslySetInnerHTML</code>), Content Security Policy, cookie <code>HttpOnly</code>.</p>
 <p><b>CSRF:</b> trang lạ khiến trình duyệt của người đang đăng nhập gửi request tới trang của bạn, cookie tự đi kèm. Chặn: cookie <code>SameSite</code>, CSRF token, không dùng GET cho thao tác ghi.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <b>XSS:</b> ô "lời nhắn chuyển tiền" nhận <code>&lt;script&gt;...&lt;/script&gt;</code>; nếu trang lịch sử chèn thẳng lời nhắn vào HTML thì đoạn script chạy trong trình duyệt của người nhận. <b>CSRF:</b> người dùng đang đăng nhập ngân hàng mở một trang lạ có form ẩn tự gửi <code>POST /transfer</code> tới ngân hàng; trình duyệt tự đính kèm cookie phiên (khi cookie đặt <code>SameSite=None</code>, hoặc trình duyệt không mặc định <code>Lax</code>) nên ngân hàng tưởng đó là thao tác của chính chủ.</div>
 </div></details>
 <details><summary>Lưu mật khẩu thế nào cho đúng?</summary><div>
 <p>Không lưu mật khẩu gốc và không dùng hàm băm nhanh như MD5 hay SHA-256 trần. Dùng hàm băm chậm có salt riêng cho từng người: bcrypt, scrypt hoặc Argon2. Khi đăng nhập, băm mật khẩu nhập vào với cùng salt rồi so sánh.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Database lộ 1 triệu tài khoản. Nếu lưu SHA-256 trần, một card đồ hoạ thử được hàng tỉ mật khẩu mỗi giây, và mọi người dùng mật khẩu "123456" có cùng một hash nên lộ cùng lúc. Với bcrypt (cost 12), chính card đó chỉ còn thử được khoảng một nghìn mật khẩu mỗi giây, chậm hơn cỡ mười triệu lần, trong khi máy chủ chỉ tốn khoảng 0,1 đến 0,3 giây cho mỗi lần đăng nhập. Salt riêng làm hash của hai người cùng mật khẩu khác nhau, nên kẻ tấn công phải dò từng tài khoản một.</div>
 </div></details>
 <details><summary>HTTPS bảo vệ điều gì?</summary><div>
 <p>TLS cho ba thứ: mã hoá (người ở giữa không đọc được), toàn vẹn (không sửa được dữ liệu trên đường), và xác thực server (chứng chỉ do một CA tin cậy ký chứng minh đúng tên miền). Bắt tay dùng mã hoá bất đối xứng để thống nhất một khoá đối xứng, rồi dữ liệu được mã hoá bằng khoá đối xứng vì nhanh hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Dùng Wi-Fi quán cà phê. Không có HTTPS, người cùng mạng đọc được mật khẩu trong request và sửa được trang trả về. Có HTTPS, họ chỉ thấy bạn đang kết nối tới máy chủ nào; một trang giả mạo tên miền không có chứng chỉ hợp lệ nên trình duyệt hiện cảnh báo.</div>
 </div></details>
 </article>
 </section>
@@ -1375,9 +1432,21 @@ console.log(base.n, base.inner.x);</pre>
 <header><h3>Khái niệm JavaScript</h3><label class="done"><input type="checkbox" data-k="fe-js">Đã nắm</label></header>
 <details><summary>Closure là gì? Dùng làm gì?</summary><div>
 <p>Một hàm cùng với các biến ở phạm vi nơi nó được tạo; hàm vẫn truy cập được các biến đó sau khi hàm bên ngoài đã chạy xong. Dùng để giữ trạng thái riêng (bộ đếm, cache), tạo hàm theo cấu hình, và là nền của <code>debounce</code>, hook trong React.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Chống bấm đúp nút "Thanh toán":<pre>function once(fn) {
+  let called = false;
+  return (...args) =&gt; {
+    if (called) return;
+    called = true;
+    return fn(...args);
+  };
+}
+const payOnce = once(submitPayment);
+payOnce(); // sends the request
+payOnce(); // ignored: `called` is still alive, and nothing outside can reset it</pre></div>
 </div></details>
 <details><summary>Event loop hoạt động thế nào?</summary><div>
 <p>JavaScript chạy một luồng với một call stack. Việc bất đồng bộ (timer, mạng) do môi trường làm; khi xong, callback được xếp hàng. Mỗi vòng: chạy hết call stack, chạy <b>hết</b> hàng microtask (callback của Promise, phần sau <code>await</code>), rồi lấy <b>một</b> macrotask (timer, sự kiện), và lặp lại. Vì vậy một vòng lặp đồng bộ dài sẽ làm đứng cả trang.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bấm nút "Xuất báo cáo" chạy một vòng lặp đồng bộ 3 giây: trong 3 giây đó bấm nút nào cũng không phản hồi và ô nhập không hiện chữ vừa gõ, vì luồng duy nhất chạy JavaScript đang bận. Thứ tự in của <code>console.log(1); setTimeout(() =&gt; console.log(2), 0); Promise.resolve().then(() =&gt; console.log(3)); console.log(4);</code> là 1, 4, 3, 2: code đồng bộ trước, rồi microtask, rồi timer.</div>
 </div></details>
 <details><summary><code>Promise.all</code>, <code>allSettled</code>, <code>race</code>, <code>any</code> khác nhau thế nào?</summary><div>
 <ul>
@@ -1387,6 +1456,7 @@ console.log(base.n, base.inner.x);</pre>
   <li><code>any</code>: lấy cái thành công đầu tiên; chỉ lỗi khi tất cả đều lỗi.</li>
 </ul>
 <p>Hai <code>await</code> liên tiếp chạy tuần tự. Muốn chạy song song thì tạo cả hai promise trước rồi <code>await Promise.all([...])</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Trang chủ cần hồ sơ, số dư và thông báo, thiếu một thứ là không vẽ được: <code>Promise.all</code>. Gửi thông báo cho 100 người và cần biết từng người thành công hay lỗi: <code>allSettled</code>. Giới hạn thời gian chờ: <code>Promise.race([fetch(url), timeout(5000)])</code>, với <code>timeout</code> là hàm tự viết trả về một promise bị reject sau 5 giây. Hỏi ba máy chủ bản sao và lấy câu trả lời thành công đầu tiên: <code>any</code>.</div>
 </div></details>
 <details><summary>Viết <code>debounce</code>. Nó khác <code>throttle</code> thế nào?</summary><div>
 <pre data-js>function debounce(fn, wait) {
@@ -1397,6 +1467,7 @@ console.log(base.n, base.inner.x);</pre>
   };
 }</pre>
 <p><b>Debounce</b> chờ người dùng ngừng một khoảng rồi mới chạy một lần (ô tìm kiếm). <b>Throttle</b> chạy tối đa một lần mỗi khoảng thời gian (sự kiện cuộn, kéo).</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Ô tìm người nhận: gõ "nguyen" gồm 6 ký tự trong một giây; debounce 300 ms chỉ gọi API một lần sau khi ngừng gõ, thay vì 6 lần. Sự kiện cuộn bắn hàng chục lần mỗi giây; throttle 200 ms cho hàm chạy tối đa 5 lần mỗi giây.</div>
 </div></details>
 <details><summary>Viết hàm làm phẳng mảng lồng nhau.</summary><div>
 <pre data-js>function flatten(arr) {
@@ -1411,6 +1482,7 @@ console.log(base.n, base.inner.x);</pre>
 </div></details>
 <details><summary><code>==</code> khác <code>===</code>; <code>null</code> khác <code>undefined</code>?</summary><div>
 <p><code>===</code> so cả kiểu lẫn giá trị; <code>==</code> ép kiểu trước khi so (<code>'1' == 1</code> là đúng), nên mặc định dùng <code>===</code>. <code>undefined</code> là "chưa được gán"; <code>null</code> là "cố ý để trống". <code>??</code> chỉ thay thế khi vế trái là <code>null</code> hoặc <code>undefined</code>, còn <code>||</code> thay cả <code>0</code>, <code>''</code> và <code>false</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Người dùng đặt "số lần nhắc" là 0. <code>settings.reminders || 3</code> cho ra 3, sai, vì 0 bị coi là không có giá trị. <code>settings.reminders ?? 3</code> giữ nguyên 0 và chỉ dùng 3 khi chưa đặt.</div>
 </div></details>
 </article>
 
@@ -1418,15 +1490,27 @@ console.log(base.n, base.inner.x);</pre>
 <header><h3>TypeScript</h3><label class="done"><input type="checkbox" data-k="fe-ts">Đã nắm</label></header>
 <details><summary><code>type</code> khác <code>interface</code> thế nào?</summary><div>
 <p>Cả hai đều mô tả hình dạng object. <code>interface</code> mở rộng bằng <code>extends</code> và có thể khai báo nhiều lần để gộp. <code>type</code> đặt tên được cho mọi kiểu: union, tuple, kiểu nguyên thuỷ, kiểu ánh xạ. Quy ước phổ biến: <code>interface</code> cho object và hợp đồng của class, <code>type</code> cho union và kiểu tổ hợp.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>interface User { id: string; name: string }</code> cho hình dạng một object. <code>type Status = 'pending' | 'success' | 'failed'</code> cho một union, thứ <code>interface</code> không viết được.</div>
 </div></details>
 <details><summary><code>any</code>, <code>unknown</code>, <code>never</code> khác nhau thế nào?</summary><div>
 <p><code>any</code> tắt kiểm tra kiểu. <code>unknown</code> nhận mọi giá trị nhưng bắt phải thu hẹp kiểu (<code>typeof</code>, <code>instanceof</code>, hàm kiểm tra) trước khi dùng, nên an toàn cho dữ liệu từ ngoài vào. <code>never</code> là kiểu không có giá trị nào: hàm luôn ném lỗi, hoặc nhánh <code>default</code> của một <code>switch</code> đã xét hết mọi trường hợp.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>const data: unknown = JSON.parse(body)</code>: đọc thẳng <code>data.amount</code> là lỗi biên dịch. Phải thu hẹp kiểu trước: <code>typeof data === 'object' &amp;&amp; data !== null &amp;&amp; 'amount' in data</code>. Chỉ <code>typeof data === 'object'</code> là chưa đủ, vì <code>typeof null</code> cũng là <code>'object'</code>. Còn <code>never</code> dùng để bắt lỗi quên trường hợp:<pre>function label(status: 'pending' | 'success' | 'failed') {
+  switch (status) {
+    case 'pending': return 'wait';
+    case 'success': return 'done';
+    case 'failed': return 'retry';
+    default: { const unreachable: never = status; return unreachable; }
+  }
+}
+// Add 'refunded' to the union and forget its case: the never line stops compiling.</pre></div>
 </div></details>
 <details><summary>Generics dùng để làm gì? Kể vài utility type.</summary><div>
 <p>Generics cho phép viết một hàm hoặc kiểu dùng được với nhiều kiểu mà vẫn giữ thông tin kiểu: <code>function first&lt;T&gt;(items: T[]): T | undefined</code>. Utility type hay dùng: <code>Partial&lt;T&gt;</code> (mọi trường thành tuỳ chọn), <code>Pick&lt;T, K&gt;</code> và <code>Omit&lt;T, K&gt;</code> (lấy hoặc bỏ một số trường), <code>Record&lt;K, V&gt;</code> (object với khoá K và giá trị V), <code>ReturnType&lt;F&gt;</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>type ApiResponse&lt;T&gt; = { data: T; error?: string }</code> dùng cho mọi API: <code>ApiResponse&lt;User&gt;</code>, <code>ApiResponse&lt;Transaction[]&gt;</code>. Form sửa hồ sơ nhận <code>Partial&lt;User&gt;</code> vì người dùng chỉ đổi vài trường; kiểu trả ra ngoài là <code>Omit&lt;User, 'passwordHash'&gt;</code>.</div>
 </div></details>
 <details><summary>TypeScript có kiểm tra kiểu lúc chạy không?</summary><div>
 <p>Không. Kiểu bị xoá khi biên dịch, nên dữ liệu từ API, form hay <code>JSON.parse</code> phải được kiểm tra lúc chạy (ví dụ bằng một thư viện schema như Zod) trước khi tin vào kiểu của nó.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> API trả <code>{ "amount": "50000" }</code> (chuỗi) trong khi kiểu khai báo là <code>amount: number</code>. TypeScript không báo gì, và <code>amount + 1000</code> ra chuỗi <code>"500001000"</code>. Một schema kiểm tra lúc chạy bắt được lỗi này ngay khi nhận response.</div>
 </div></details>
 </article>
 
@@ -1434,12 +1518,19 @@ console.log(base.n, base.inner.x);</pre>
 <header><h3>React</h3><label class="done"><input type="checkbox" data-k="fe-react">Đã nắm</label></header>
 <details><summary>Khi nào một component render lại? Virtual DOM làm gì?</summary><div>
 <p>Component render lại khi state của nó đổi, khi component cha render lại, hoặc khi context nó đọc đổi. Render chỉ là gọi lại hàm để ra một cây mô tả giao diện mới; React so cây mới với cây cũ (reconciliation) và chỉ áp phần khác biệt lên DOM thật, vì thao tác DOM mới là phần đắt.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Ô tìm kiếm giữ state ở component trang. Gõ một ký tự: state đổi, hàm của trang và của mọi component con được gọi lại, nhưng trên DOM thật chỉ có ô nhập và danh sách kết quả bị sửa.</div>
 </div></details>
 <details><summary><code>key</code> trong danh sách để làm gì? Vì sao không dùng index?</summary><div>
 <p><code>key</code> giúp React nhận ra phần tử nào là phần tử nào giữa hai lần render. Dùng index thì khi chèn, xoá hoặc sắp xếp lại, React ghép nhầm state (giá trị ô nhập, trạng thái mở) vào phần tử khác. Dùng id ổn định của dữ liệu.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Danh sách ba người nhận, mỗi dòng có một ô nhập số tiền, <code>key</code> là index. Xoá người đầu tiên: số tiền đã gõ cho người thứ nhất vẫn nằm ở dòng đầu, mà dòng đầu giờ là người thứ hai.</div>
 </div></details>
 <details><summary><code>useEffect</code> chạy khi nào? Mảng phụ thuộc và hàm dọn dẹp?</summary><div>
 <p>Effect chạy sau khi React đã vẽ xong. Không có mảng phụ thuộc: chạy sau mọi lần render. Mảng rỗng: chạy một lần sau lần render đầu. Có phụ thuộc: chạy lại khi một phụ thuộc đổi. Hàm trả về là hàm dọn dẹp, chạy trước lần effect kế tiếp và khi component bị gỡ; dùng để huỷ đăng ký, xoá timer, huỷ request. Effect dành cho việc đồng bộ với hệ thống bên ngoài; giá trị tính được từ props và state thì tính thẳng trong lúc render.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Màn hình chi tiết giao dịch tải dữ liệu theo <code>id</code>:<pre>useEffect(() =&gt; {
+  const controller = new AbortController();
+  fetch(`/transactions/${id}`, { signal: controller.signal }).then(...);
+  return () =&gt; controller.abort();   // runs before the next effect and on unmount
+}, [id]);</pre>Chuyển nhanh sang giao dịch khác thì request cũ bị huỷ, nên dữ liệu của giao dịch cũ không ghi đè lên màn hình mới.</div>
 </div></details>
 <details><summary>Vì sao gọi <code>setCount(count + 1)</code> ba lần liên tiếp chỉ tăng 1?</summary><div>
 <p><code>count</code> là hằng số trong lần render đó, nên cả ba lời gọi đều đặt cùng một giá trị, và React gộp các lần cập nhật trong một sự kiện. Dùng dạng hàm <code>setCount((c) =&gt; c + 1)</code> để mỗi lần nhận giá trị mới nhất.</p>
@@ -1449,9 +1540,11 @@ console.log(base.n, base.inner.x);</pre>
 </div></details>
 <details><summary><code>useMemo</code>, <code>useCallback</code>, <code>memo</code>: khi nào dùng?</summary><div>
 <p><code>useMemo</code> giữ kết quả một phép tính đắt giữa các lần render; <code>useCallback</code> giữ tham chiếu của một hàm; <code>memo</code> bỏ qua render của component khi props không đổi. Chỉ thêm khi đã đo thấy chậm, vì chúng cũng tốn bộ nhớ và công so sánh. Trước đó hãy thử đưa state xuống gần nơi dùng nó.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bảng 5.000 giao dịch có ô lọc và nút đổi giao diện sáng tối. <code>useMemo(() =&gt; transactions.filter(...), [transactions, query])</code> để việc lọc không chạy lại khi người dùng chỉ đổi giao diện. Component dòng bọc trong <code>memo</code> và nhận <code>onSelect</code> qua <code>useCallback</code>, nên các dòng có props không đổi được bỏ qua.</div>
 </div></details>
 <details><summary>Controlled và uncontrolled component khác nhau thế nào?</summary><div>
 <p>Controlled: giá trị ô nhập nằm trong state của React (<code>value</code> cùng <code>onChange</code>), React là nguồn sự thật, dễ kiểm tra và biến đổi khi gõ. Uncontrolled: DOM tự giữ giá trị, đọc qua <code>ref</code> hoặc <code>FormData</code> khi gửi form; ít code và ít render hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Ô nhập số tiền tự chèn dấu chấm phần nghìn khi gõ và báo lỗi ngay khi vượt hạn mức: controlled. Form góp ý năm ô, chỉ cần đọc giá trị lúc bấm Gửi: uncontrolled với <code>FormData</code>.</div>
 </div></details>
 </article>
 
@@ -1459,18 +1552,22 @@ console.log(base.n, base.inner.x);</pre>
 <header><h3>CSS và trình duyệt</h3><label class="done"><input type="checkbox" data-k="fe-css">Đã nắm</label></header>
 <details><summary>Box model là gì? <code>box-sizing: border-box</code> đổi điều gì?</summary><div>
 <p>Mỗi phần tử gồm content, padding, border, margin. Mặc định <code>width</code> chỉ tính content, nên thêm padding làm phần tử to ra. Với <code>border-box</code>, <code>width</code> gồm cả padding và border, dễ tính bố cục hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Một thẻ có <code>width: 300px; padding: 20px; border: 1px solid</code>. Mặc định nó chiếm 342px chiều ngang (300 + 40 + 2). Với <code>border-box</code> nó chiếm đúng 300px và phần nội dung còn 258px.</div>
 </div></details>
 <details><summary>Flexbox và Grid: chọn khi nào?</summary><div>
 <p>Flexbox xếp theo một chiều (một hàng hoặc một cột): thanh điều hướng, nhóm nút, căn giữa. Grid xếp theo hai chiều cùng lúc: bố cục trang, lưới thẻ. Hai thứ thường dùng chung: Grid cho khung, Flexbox bên trong từng ô.</p>
 </div></details>
 <details><summary>Độ ưu tiên (specificity) của CSS tính thế nào?</summary><div>
 <p>Từ cao xuống thấp: style nội tuyến, id, class cùng thuộc tính cùng pseudo-class, rồi tên thẻ. Bằng nhau thì quy tắc viết sau thắng. <code>!important</code> vượt tất cả và nên tránh.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>#pay .btn</code> (một id, một class) thắng <code>.btn.primary</code> (hai class) dù được viết trước, vì một id nặng hơn bao nhiêu class cũng được. Đây là lý do hay gặp của việc "thêm class mới mà nút không đổi màu".</div>
 </div></details>
 <details><summary>Làm giao diện responsive thế nào?</summary><div>
 <p>Thẻ meta viewport; viết cho màn hình nhỏ trước rồi mở rộng bằng <code>@media (min-width: ...)</code>; dùng đơn vị tương đối (<code>rem</code>, <code>%</code>, <code>fr</code>) và bố cục co giãn; ảnh có <code>max-width: 100%</code>. <code>rem</code> theo cỡ chữ gốc của trang, <code>em</code> theo cỡ chữ của phần tử.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Lưới thẻ dịch vụ: điện thoại xếp một cột; từ 768px xếp hai cột bằng <code>@media (min-width: 768px)</code>; từ 1200px xếp bốn cột. Hoặc viết <code>grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))</code> để số cột tự tính theo chiều rộng, không cần media query.</div>
 </div></details>
 <details><summary>Cookie, localStorage, sessionStorage khác nhau thế nào?</summary><div>
 <p>Cookie: nhỏ (khoảng 4 KB), tự gửi kèm mọi request tới server, có hạn dùng, có thể <code>HttpOnly</code>. localStorage: khoảng 5 MB, giữ tới khi bị xoá, chỉ JavaScript đọc. sessionStorage: như localStorage nhưng mất khi đóng tab. Không để token nhạy cảm trong localStorage, vì script bị chèn (XSS) đọc được.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Phiên đăng nhập: cookie <code>HttpOnly</code>. Giao diện sáng tối và ngôn ngữ đã chọn: localStorage. Bước đang điền dở của một form nhiều bước trong tab này: sessionStorage.</div>
 </div></details>
 </article>
 </section>
@@ -1483,21 +1580,27 @@ console.log(base.n, base.inner.x);</pre>
 <p>Tin tuyển mô tả việc của backend trainee là thiết kế API, làm việc với database và giải bài toán tải cao. Bài test đầu vào khó có câu thiết kế hệ thống lớn, nhưng các khái niệm dưới đây dễ xuất hiện ở trắc nghiệm và phỏng vấn.</p>
 <details><summary>Cache là gì? Mẫu cache-aside? Khó ở đâu?</summary><div>
 <p>Cache giữ kết quả đọc nhiều, đổi ít ở nơi truy cập nhanh (bộ nhớ, Redis). <b>Cache-aside:</b> đọc cache trước; không có thì đọc database, ghi vào cache kèm thời hạn (TTL), rồi trả về; khi dữ liệu đổi thì xoá khoá trong cache. Phần khó là giữ cache không cũ: xoá đúng lúc, và chấp nhận dữ liệu trễ trong bao lâu. Số dư ví là ví dụ không nên trả từ cache.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Danh sách ngân hàng liên kết được mở vài triệu lượt mỗi ngày, tức vài chục lượt mỗi giây, nhưng cả tuần mới đổi một lần. Cache nó với TTL 10 phút: database chỉ bị hỏi một lần mỗi 10 phút thay vì vài chục lần mỗi giây. Khi quản trị viên thêm một ngân hàng, xoá khoá cache để lần đọc kế tiếp lấy bản mới.</div>
 </div></details>
 <details><summary>Message queue dùng khi nào? Cần chú ý gì?</summary><div>
 <p>Dùng để tách việc chậm hoặc không cần trả lời ngay khỏi request (gửi thông báo, xuất báo cáo), san đều tải lúc cao điểm, và để dịch vụ này không sập theo dịch vụ kia. Đa số hệ thống giao "ít nhất một lần", nghĩa là một tin nhắn có thể tới hai lần, nên phía xử lý phải idempotent.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Chuyển tiền xong cần gửi thông báo đẩy, gửi email và cộng điểm thưởng. API chỉ ghi giao dịch, phát một sự kiện "giao dịch 991 thành công" rồi trả lời ngay; ba consumer (thông báo đẩy, email, điểm thưởng) mỗi bên nhận một bản và xử lý sau. Dịch vụ email sập thì tin nhắn nằm chờ, chuyển tiền vẫn chạy. Tin nhắn "cộng điểm cho giao dịch 991" tới hai lần: bảng điểm thưởng có ràng buộc unique trên <code>transaction_id</code>, lần ghi thứ hai bị database từ chối nên điểm chỉ được cộng một lần.</div>
 </div></details>
 <details><summary>Mở rộng theo chiều dọc và chiều ngang khác nhau thế nào?</summary><div>
 <p>Chiều dọc: máy mạnh hơn; đơn giản nhưng có trần và vẫn là một điểm hỏng duy nhất. Chiều ngang: thêm nhiều máy sau một load balancer; cần ứng dụng không giữ trạng thái trong bộ nhớ (session để ở database hoặc Redis). Database thường là nút thắt: thêm bản sao chỉ đọc (replica) cho tải đọc, chia dữ liệu (sharding) cho tải ghi.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Ngày thường 2 máy chạy API. Ngày khuyến mãi lớn tăng lên 20 máy sau load balancer rồi giảm lại khi hết: đó là chiều ngang. Chiều dọc là đổi máy database từ 16 GB lên 64 GB RAM: làm nhanh, nhưng tới cấu hình lớn nhất thì hết đường.</div>
 </div></details>
 <details><summary>Monolith và microservices: được gì, mất gì?</summary><div>
 <p>Monolith: một khối triển khai, đơn giản để phát triển, test và giao dịch trong một database; khi lớn thì các nhóm vướng nhau. Microservices: mỗi dịch vụ triển khai và mở rộng riêng, hợp với nhiều nhóm; đổi lại là độ phức tạp vận hành, lỗi mạng giữa các dịch vụ, và không còn transaction chung. Hệ thống nhỏ nên bắt đầu bằng monolith.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Nhóm 5 người làm một ứng dụng: trừ tiền và ghi lịch sử nằm chung một transaction, deploy một lần. Khi công ty có 30 nhóm, nhóm khuyến mãi muốn deploy mười lần một ngày mà không chờ nhóm thanh toán: tách dịch vụ. Cái giá: "trừ tiền" và "cộng điểm thưởng" giờ nằm ở hai database, không còn rollback chung.</div>
 </div></details>
 <details><summary>Rate limiting để làm gì?</summary><div>
 <p>Giới hạn số request của một người hoặc một IP trong một khoảng thời gian, để chống dò mật khẩu, chống lạm dụng và bảo vệ hệ thống khỏi quá tải. Vượt giới hạn thì trả 429. Thuật toán thường gặp: cửa sổ cố định, cửa sổ trượt, token bucket.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> API gửi mã OTP cho mỗi số điện thoại tối đa 5 lần trong 10 phút; không giới hạn thì kẻ xấu đốt tiền SMS của công ty và dội tin nhắn vào số của người khác. API kiểm tra mã cũng phải giới hạn, ví dụ sai 5 lần thì huỷ mã, nếu không mã 6 chữ số bị dò hết trong tối đa 1 triệu lần thử. Token bucket: thùng chứa 10 token, mỗi giây thêm 1; mỗi request lấy 1 token, hết token thì trả 429. Cách này cho phép dồn 10 request một lúc nhưng về lâu dài không quá 1 request mỗi giây.</div>
 </div></details>
 <details><summary>Race condition là gì? Cho một ví dụ bạn đã gặp.</summary><div>
 <p>Kết quả phụ thuộc vào thứ tự xen kẽ của hai luồng xử lý chạy đồng thời. Mẫu điển hình là "kiểm tra rồi mới làm": giữa hai bước, một request khác đã đổi dữ liệu. Cách sửa là để database quyết định trong một bước: cập nhật có điều kiện, ràng buộc unique, hoặc khoá dòng trong transaction. Chuẩn bị một ví dụ thật từ dự án của bạn, kể trong hai phút.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Mã giảm giá còn đúng 1 lượt. Hai người bấm dùng cùng lúc: cả hai request đọc thấy "còn 1", cả hai cho dùng, mã bị dùng hai lần. Sửa bằng <code>UPDATE vouchers SET remaining = remaining - 1 WHERE id = 9 AND remaining &gt; 0</code>: chỉ một request thấy một dòng bị ảnh hưởng, request kia thấy 0 dòng và báo hết lượt.</div>
 </div></details>
 </article>
 </section>
@@ -1509,39 +1612,49 @@ console.log(base.n, base.inner.x);</pre>
 <header><h3>Hệ điều hành</h3><label class="done"><input type="checkbox" data-k="cs-os">Đã nắm</label></header>
 <details><summary>Process khác thread thế nào?</summary><div>
 <p>Process là một chương trình đang chạy, có vùng nhớ riêng; process này không đọc được bộ nhớ của process kia. Thread là một luồng thực thi bên trong process; các thread cùng process dùng chung bộ nhớ, nên tạo và chuyển nhanh hơn nhưng phải đồng bộ khi cùng sửa dữ liệu.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Trình duyệt Chrome chạy các tab trong những process riêng: một tab treo không kéo sập tab khác. Bên trong một process, một thread vẽ giao diện trong khi thread khác tải file, và cả hai đọc chung một vùng nhớ.</div>
 </div></details>
 <details><summary>Concurrency khác parallelism thế nào?</summary><div>
 <p>Concurrency là xử lý nhiều việc xen kẽ nhau, có thể chỉ trên một nhân. Parallelism là nhiều việc chạy cùng một thời điểm trên nhiều nhân. Node.js xử lý I/O theo kiểu concurrency trên một luồng nhờ event loop.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Một nhân viên quầy vừa nhận order vừa pha cà phê, làm xen kẽ trong lúc chờ máy pha: concurrency. Hai nhân viên pha hai ly cùng một lúc: parallelism. Một server Node.js chờ 1.000 truy vấn database cùng lúc trên một luồng là concurrency; nén 8 video trên 8 nhân CPU là parallelism.</div>
 </div></details>
 <details><summary>Deadlock là gì? Bốn điều kiện để xảy ra?</summary><div>
 <p>Các luồng chờ nhau mãi mãi. Cần đủ cả bốn: loại trừ lẫn nhau (tài nguyên chỉ một bên dùng), giữ và chờ (giữ cái này trong khi chờ cái kia), không thu hồi (không ép nhả được), và chờ vòng tròn. Phá một điều kiện là tránh được; thực tế hay phá "chờ vòng tròn" bằng cách luôn lấy khoá theo một thứ tự.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Hai luồng xử lý hai lệnh chuyển tiền ngược chiều: luồng 1 khoá ví A rồi chờ ví B, luồng 2 khoá ví B rồi chờ ví A. Quy ước "luôn khoá ví có id nhỏ hơn trước" phá điều kiện chờ vòng tròn: luồng đến sau phải chờ ngay từ ví đầu tiên.</div>
 </div></details>
 <details><summary>Mutex khác semaphore thế nào? Stack khác heap?</summary><div>
 <p>Mutex cho đúng một luồng vào vùng găng tại một thời điểm. Semaphore đếm, cho tối đa N luồng. Bộ nhớ stack giữ biến cục bộ và khung của lời gọi hàm, cấp và thu tự động, kích thước giới hạn (đệ quy quá sâu thì tràn). Heap giữ dữ liệu cấp phát động như object và mảng; trong JavaScript do garbage collector thu dọn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Mutex: chìa khoá của một phòng họp, mỗi lúc một nhóm dùng. Semaphore: bãi xe 10 chỗ, xe thứ 11 phải chờ một xe ra; trong code là connection pool cho tối đa 10 kết nối tới database cùng lúc. Tràn stack: hàm đệ quy quên điều kiện dừng. Heap: mảng 1 triệu giao dịch vừa đọc từ file.</div>
 </div></details>
 </article>
 <article class="topic" id="cs-network">
 <header><h3>Mạng</h3><label class="done"><input type="checkbox" data-k="cs-network">Đã nắm</label></header>
 <details><summary>TCP khác UDP thế nào?</summary><div>
 <p>TCP có kết nối, bảo đảm dữ liệu tới đủ và đúng thứ tự, có kiểm soát tắc nghẽn; dùng cho web, API, database. UDP không kết nối, không bảo đảm, nhẹ và nhanh; dùng cho gọi video, game, DNS. Bắt tay ba bước của TCP: SYN, SYN-ACK, ACK.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Lệnh chuyển tiền đi qua TCP: mất một gói thì gửi lại, vì thiếu một byte là sai cả lệnh. Cuộc gọi video đi qua UDP: mất một gói thì hình vỡ trong chớp mắt rồi đi tiếp; gửi lại gói cũ chỉ làm hình bị trễ.</div>
 </div></details>
 <details><summary>DNS làm gì?</summary><div>
 <p>Đổi tên miền thành địa chỉ IP. Trình duyệt và hệ điều hành xem cache trước; chưa có thì hỏi máy chủ phân giải, máy này lần lượt hỏi máy chủ gốc, máy chủ của đuôi tên miền, rồi máy chủ quản lý tên miền đó. Bản ghi A trỏ tới IPv4, CNAME trỏ tới một tên khác; TTL quyết định thời gian được giữ trong cache.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Gõ một tên miền, máy hỏi DNS và nhận về một địa chỉ IP rồi mới kết nối. Chuyển trang web sang máy chủ có IP mới khi TTL là 3600 giây thì có nơi vẫn tới IP cũ thêm tới một giờ; vì vậy người ta hạ TTL xuống vài phút trước ngày chuyển.</div>
 </div></details>
 <details><summary>HTTP/1.1, HTTP/2, HTTP/3 khác nhau ở đâu?</summary><div>
 <p>HTTP/1.1: mỗi kết nối xử lý một request tại một thời điểm, nên trình duyệt mở nhiều kết nối. HTTP/2: nhiều request chạy xen kẽ trên một kết nối TCP, nén header. HTTP/3: chạy trên QUIC (dựa trên UDP), mất một gói không làm nghẽn các luồng khác và thiết lập kết nối nhanh hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Một trang cần 60 file ảnh, CSS và JavaScript. HTTP/1.1: trình duyệt mở khoảng 6 kết nối tới một tên miền, các file còn lại xếp hàng. HTTP/2: cả 60 file đi xen kẽ trên một kết nối. Trên mạng di động hay rớt gói, HTTP/2 mất một gói TCP làm cả 60 luồng phải chờ; HTTP/3 chỉ luồng bị mất gói phải chờ.</div>
 </div></details>
 <details><summary>WebSocket khác HTTP polling thế nào?</summary><div>
 <p>Polling: client hỏi định kỳ, đơn giản nhưng trễ và tốn request. WebSocket: một kết nối giữ mở, hai chiều, server đẩy được ngay; hợp với chat và dữ liệu thời gian thực. Server-Sent Events là lựa chọn ở giữa khi chỉ cần server đẩy một chiều.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Màn hình chờ thanh toán bằng mã QR. Polling: cứ 2 giây hỏi server "đã thanh toán chưa", có khi 30 lần hỏi cho một câu trả lời. WebSocket hoặc Server-Sent Events: server đẩy đúng một tin "đã thanh toán" vào lúc có kết quả. Chat cần gửi và nhận liên tục hai chiều: WebSocket.</div>
 </div></details>
 </article>
 <article class="topic" id="cs-git">
 <header><h3>Git</h3><label class="done"><input type="checkbox" data-k="cs-git">Đã nắm</label></header>
 <details><summary><code>merge</code> khác <code>rebase</code>; <code>reset</code> khác <code>revert</code>?</summary><div>
 <p><code>merge</code> nối hai nhánh bằng một merge commit, giữ nguyên lịch sử. <code>rebase</code> viết lại các commit của nhánh lên trên đỉnh nhánh kia, lịch sử thẳng hơn; không rebase nhánh mà người khác đang dùng chung. <code>reset</code> đưa nhánh lùi về một commit cũ (viết lại lịch sử, chỉ dùng trên máy mình). <code>revert</code> tạo một commit mới đảo ngược thay đổi, an toàn cho nhánh chung.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Nhánh tính năng của bạn chậm hơn <code>main</code> 5 commit: <code>git fetch</code> rồi <code>git rebase origin/main</code> trước khi mở pull request để lịch sử thẳng. Bản vừa deploy có lỗi và commit đã nằm trên <code>main</code>: <code>git revert &lt;commit&gt;</code>. Vừa commit nhầm một file trên máy, chưa push: <code>git reset --soft HEAD~1</code> gỡ commit nhưng giữ mọi thay đổi ở staging; bỏ file nhầm bằng <code>git restore --staged &lt;file&gt;</code> rồi commit lại.</div>
 </div></details>
 <details><summary>Xử lý conflict thế nào?</summary><div>
 <p>Git đánh dấu vùng xung đột trong file. Đọc cả hai phía để hiểu mỗi bên muốn gì, sửa thành bản đúng (không chỉ chọn một phía), chạy lại test, rồi <code>git add</code> và tiếp tục. Giảm conflict bằng nhánh sống ngắn và cập nhật từ nhánh chính thường xuyên.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bạn đổi hạn mức chuyển tiền từ 10 lên 20 triệu; đồng nghiệp đổi tên biến ở đúng dòng đó. Chọn hẳn một phía thì mất thay đổi của người kia; bản đúng là tên biến mới mang giá trị 20 triệu.</div>
 </div></details>
 </article>
 </section>

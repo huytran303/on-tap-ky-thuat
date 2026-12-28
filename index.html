@@ -86,6 +86,8 @@ details.day.complete > summary .count { color: var(--ok); }
 pre { margin: 10px 0; padding: 12px 14px; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 400 .85rem/1.55 var(--mono); tab-size: 2; }
 code { font: 400 .9em var(--mono); background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
 pre code { background: none; padding: 0; }
+.eg { margin: 10px 0 2px; padding: 8px 12px; border-left: 3px solid var(--accent-line); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.eg > :last-child { margin-bottom: 0; }
 .table { overflow-x: auto; margin: 10px 0; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
 th, td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -241,48 +243,62 @@ s.length();  s.charAt(i);  s.substring(from, to);  s.toCharArray();</pre>
 <details><summary>Java core: 14 câu hay hỏi</summary><div>
 <details><summary>1. <code>==</code> khác <code>equals()</code> thế nào?</summary><div>
 <p>Với kiểu nguyên thuỷ, <code>==</code> so giá trị. Với đối tượng, <code>==</code> so hai tham chiếu có trỏ cùng một đối tượng không; <code>equals()</code> so nội dung nếu class đã override (String, Integer và các <code>List</code>, <code>Set</code>, <code>Map</code> đều đã override; <code>ArrayDeque</code>, <code>PriorityQueue</code> và mảng thì không, so mảng bằng <code>Arrays.equals</code>). Class tự viết mà không override thì <code>equals()</code> hoạt động như <code>==</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Mã giao dịch đọc từ hai request là hai đối tượng <code>String</code> khác nhau dù cùng nội dung: <code>id1 == id2</code> là <code>false</code>, <code>id1.equals(id2)</code> là <code>true</code>. So chuỗi bằng <code>==</code> là lỗi chạy đúng lúc test với literal rồi sai trên dữ liệu thật.</div>
 </div></details>
 <details><summary>2. Vì sao override <code>equals</code> thì phải override <code>hashCode</code>?</summary><div>
 <p>Quy ước: hai đối tượng <code>equals</code> nhau phải có cùng <code>hashCode</code>. HashMap và HashSet dùng <code>hashCode</code> để chọn bucket rồi mới gọi <code>equals</code> trong bucket đó. Thiếu <code>hashCode</code> thì hai đối tượng bằng nhau có hash khác nhau: chúng thường rơi vào hai bucket khác nhau, và kể cả khi trùng bucket thì HashMap so hash trước khi gọi <code>equals</code>, nên <code>contains</code> hay <code>get</code> không tìm thấy.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Dùng <code>Money</code> làm key: <code>fees.put(new Money(100, "VND"), "phí")</code>, rồi <code>fees.get(new Money(100, "VND"))</code>. Thiếu <code>hashCode</code> thì kết quả là <code>null</code>, dù hai đối tượng <code>equals</code> nhau.</div>
 </div></details>
 <details><summary>3. HashMap hoạt động thế nào bên trong?</summary><div>
 <p>Một mảng các bucket. Vị trí bucket tính từ <code>hashCode()</code> của key. Các key trùng bucket được nối thành danh sách liên kết; từ Java 8, bucket vượt quá 8 phần tử (và mảng có từ 64 bucket) được chuyển thành cây đỏ đen. Mặc định 16 bucket, hệ số tải 0,75: khi số phần tử vượt 75% số bucket thì mảng tăng gấp đôi và các phần tử được phân bố lại.</p>
 <p><code>get</code> và <code>put</code> trung bình O(1); xấu nhất O(log n) với bucket dạng cây. HashMap không an toàn với nhiều luồng (dùng <code>ConcurrentHashMap</code>), không giữ thứ tự (cần thứ tự chèn thì <code>LinkedHashMap</code>, cần sắp theo key thì <code>TreeMap</code>), cho phép một key <code>null</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Giữ hồ sơ của 1 triệu người dùng trong <code>Map&lt;Long, User&gt;</code>: <code>get(id)</code> vẫn gần như tức thời. Hai luồng cùng <code>put</code> vào một <code>HashMap</code> thường có thể làm mất phần tử; bộ nhớ đệm dùng chung giữa các request phải là <code>ConcurrentHashMap</code>.</div>
 </div></details>
 <details><summary>4. ArrayList khác LinkedList thế nào?</summary><div>
 <p>ArrayList là mảng động: đọc theo chỉ số O(1), thêm cuối O(1) trung bình, chèn hoặc xoá ở giữa O(n) vì phải dời phần tử. LinkedList là danh sách liên kết đôi: đọc theo chỉ số O(n), thêm và xoá ở hai đầu O(1). Trên thực tế gần như luôn chọn ArrayList; cần hàng đợi hoặc ngăn xếp thì dùng <code>ArrayDeque</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Duyệt 100.000 giao dịch bằng <code>for (int i = 0; i &lt; n; i++) list.get(i)</code>: với <code>ArrayList</code> xong trong chưa tới 1 mili giây; với <code>LinkedList</code> mất vài giây, vì mỗi <code>get(i)</code> phải đi qua từng nút, cả vòng lặp thành O(n²). Hàng đợi các yêu cầu chờ xử lý, thêm ở cuối và lấy ở đầu: <code>ArrayDeque</code>.</div>
 </div></details>
 <details><summary>5. Vì sao String bất biến? StringBuilder khác StringBuffer?</summary><div>
 <p>String bất biến nên chia sẻ được an toàn giữa các luồng, dùng làm key của HashMap được (hash không đổi), và cho phép string pool: các literal giống nhau dùng chung một đối tượng. Hệ quả: nối chuỗi bằng <code>+</code> trong vòng lặp tạo chuỗi mới mỗi lần, tổng cộng O(n²). <code>StringBuilder</code> sửa tại chỗ và không đồng bộ; <code>StringBuffer</code> giống vậy nhưng các phương thức có <code>synchronized</code> nên chậm hơn.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Ghép một file CSV 100.000 dòng bằng <code>csv += line</code> chép lại cả chuỗi ở mỗi vòng lặp và chậm thấy rõ; <code>StringBuilder.append(line)</code> làm cùng việc đó gần như tức thời.</div>
 </div></details>
 <details><summary>6. Interface khác abstract class trong Java thế nào?</summary><div>
 <p>Một class chỉ <code>extends</code> được một class nhưng <code>implements</code> được nhiều interface. Abstract class có thể có trường dữ liệu của đối tượng và constructor; interface thì không (trường trong interface luôn là <code>public static final</code>). Từ Java 8, interface có thể có phương thức <code>default</code> và <code>static</code> kèm thân hàm. Dùng interface để mô tả một khả năng; dùng abstract class khi các lớp con chia sẻ trạng thái và code chung.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>Comparable</code> và <code>Runnable</code> là interface: class <code>Transaction</code> có thể vừa <code>implements Comparable&lt;Transaction&gt;</code> vừa <code>implements Serializable</code>. <code>AbstractList</code> là abstract class: nó viết sẵn phần lớn method, lớp con chỉ cần viết <code>get</code> và <code>size</code>.</div>
 </div></details>
 <details><summary>7. Overloading khác overriding; phương thức <code>static</code> có override được không?</summary><div>
 <p>Overloading: cùng tên, khác danh sách tham số, trình biên dịch chọn lúc biên dịch. Overriding: lớp con viết lại phương thức cùng chữ ký của lớp cha, phương thức được chọn lúc chạy theo kiểu thật của đối tượng. Phương thức <code>static</code> không override được; lớp con khai báo trùng tên chỉ che (hide) nó, và lời gọi được quyết định theo kiểu khai báo của biến.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>System.out.println</code> có nhiều bản overload: cho <code>int</code>, cho <code>String</code>, cho <code>Object</code>. Method <code>toString()</code> bạn viết trong class của mình là override của <code>Object.toString()</code>.</div>
 </div></details>
 <details><summary>8. Checked và unchecked exception khác nhau thế nào? <code>finally</code> chạy khi nào?</summary><div>
 <p>Checked exception (<code>IOException</code>, <code>SQLException</code>) phải được bắt hoặc khai báo bằng <code>throws</code>, trình biên dịch kiểm tra. Unchecked exception là <code>RuntimeException</code> và lớp con (<code>NullPointerException</code>, <code>IllegalArgumentException</code>, <code>ArrayIndexOutOfBoundsException</code>), thường do lỗi lập trình. <code>Error</code> và lớp con (<code>OutOfMemoryError</code>, <code>StackOverflowError</code>) cũng là unchecked; đó là sự cố của JVM, không nên bắt. Mọi <code>Throwable</code> còn lại là checked.</p>
 <p><code>finally</code> luôn chạy, kể cả khi <code>try</code> có <code>return</code> hoặc ném exception; chỉ không chạy khi JVM dừng (<code>System.exit</code>). Tài nguyên cần đóng thì dùng try-with-resources.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Đọc file cấu hình: <code>FileNotFoundException</code> là checked, trình biên dịch buộc bạn quyết định làm gì khi thiếu file. Gọi <code>user.getName()</code> khi <code>user</code> là <code>null</code>: <code>NullPointerException</code>, unchecked; cách xử lý đúng là sửa code. Với <code>try (Connection c = pool.getConnection()) { ... }</code>, kết nối được trả lại pool kể cả khi thân khối ném exception.</div>
 </div></details>
 <details><summary>9. <code>final</code>, <code>finally</code>, <code>finalize</code>; <code>static</code> nghĩa là gì?</summary><div>
 <p><code>final</code>: biến không gán lại được (đối tượng nó trỏ tới vẫn có thể bị sửa), phương thức không override được, class không kế thừa được. <code>finally</code>: khối luôn chạy sau <code>try</code>. <code>finalize</code>: phương thức GC từng gọi trước khi thu hồi đối tượng, đã bị loại bỏ dần, không dùng. <code>static</code>: thành viên thuộc về class, không thuộc về từng đối tượng; phương thức static không truy cập được <code>this</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>static final int MAX_RETRY = 3;</code> là một hằng số dùng chung. Với <code>final List&lt;String&gt; names = new ArrayList&lt;&gt;();</code>, <code>names.add("An")</code> vẫn chạy, còn <code>names = other</code> là lỗi biên dịch. <code>Math.max(a, b)</code> là method static: gọi mà không cần tạo đối tượng.</div>
 </div></details>
 <details><summary>10. Java truyền tham số theo giá trị hay tham chiếu?</summary><div>
 <p>Luôn theo giá trị. Với đối tượng, giá trị được sao chép là tham chiếu. Vì vậy sửa nội dung đối tượng bên trong hàm thì bên ngoài thấy; còn gán tham số sang đối tượng khác thì bên ngoài không đổi.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Hàm <code>applyDiscount(Order order)</code> gọi <code>order.setTotal(90)</code>: nơi gọi thấy tổng tiền đổi. Nếu hàm viết <code>order = new Order()</code> rồi sửa đối tượng mới, nơi gọi không thấy gì. Bài đoán output số 5 là đúng tình huống này.</div>
 </div></details>
 <details><summary>11. Kiểu nguyên thuỷ và wrapper; autoboxing có bẫy gì?</summary><div>
 <p>Tám kiểu nguyên thuỷ (<code>int</code>, <code>long</code>, <code>double</code>, <code>boolean</code>, ...) lưu giá trị trực tiếp; wrapper (<code>Integer</code>, <code>Long</code>, ...) là đối tượng, dùng được trong collection và có thể <code>null</code>. Bẫy: so hai <code>Integer</code> bằng <code>==</code> là so tham chiếu, chỉ "đúng tình cờ" trong khoảng -128 đến 127 vì Java cache các giá trị đó; mở hộp một <code>Integer</code> đang <code>null</code> ném <code>NullPointerException</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> <code>Map&lt;String, Integer&gt; stock</code>; dòng <code>int n = stock.get("ao");</code> ném <code>NullPointerException</code> khi không có key, vì phải mở hộp một giá trị <code>null</code>. Hai id kiểu <code>Long</code> đọc từ database, cùng bằng 1000: <code>id1 == id2</code> là <code>false</code>; so id phải dùng <code>equals</code>.</div>
 </div></details>
 <details><summary>12. Stack và heap của JVM; garbage collector làm gì?</summary><div>
 <p>Mỗi luồng có một stack chứa các lời gọi hàm, biến cục bộ và tham chiếu. Đối tượng nằm trên heap dùng chung. GC tự thu hồi các đối tượng không còn đường tham chiếu nào tới từ các gốc (biến cục bộ đang sống, biến static). Vẫn rò rỉ bộ nhớ được nếu giữ tham chiếu không cần nữa, ví dụ một collection static chỉ thêm mà không xoá.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Một <code>static Map</code> dùng làm bộ nhớ đệm, chỉ thêm mà không xoá: sau vài ngày chạy, ứng dụng chết với <code>OutOfMemoryError</code> dù có GC, vì mọi phần tử vẫn còn được tham chiếu. Hàm đệ quy thiếu điều kiện dừng thì chết với <code>StackOverflowError</code>.</div>
 </div></details>
 <details><summary>13. <code>synchronized</code>, <code>volatile</code>, <code>AtomicInteger</code> dùng khi nào?</summary><div>
 <p><code>count++</code> gồm ba bước đọc, cộng, ghi nên hai luồng chạy đồng thời có thể làm mất một lần tăng. <code>synchronized</code> cho mỗi lúc một luồng vào đoạn code. <code>volatile</code> chỉ đảm bảo luồng khác thấy giá trị mới nhất, không làm <code>count++</code> thành nguyên tử. <code>AtomicInteger.incrementAndGet()</code> tăng nguyên tử mà không cần khoá. Chạy việc song song thì dùng <code>ExecutorService</code> thay vì tự tạo <code>Thread</code>.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Bộ đếm lượt xem là <code>int views</code>, 100 luồng mỗi luồng gọi <code>views++</code> 100.000 lần: kết quả nhỏ hơn 10.000.000, có lần chạy thử chỉ còn khoảng 5,7 triệu. Đổi sang <code>AtomicInteger</code> và <code>incrementAndGet()</code> thì luôn ra đúng 10.000.000.</div>
 </div></details>
 <details><summary>14. Bốn mức truy cập; JDK, JRE, JVM khác nhau thế nào?</summary><div>
 <p><code>private</code>: trong class. Không ghi gì (package-private): trong cùng package. <code>protected</code>: cùng package và các lớp con. <code>public</code>: mọi nơi.</p>
 <p>JVM chạy bytecode. JRE là JVM kèm thư viện chuẩn, đủ để chạy chương trình. JDK là JRE kèm công cụ phát triển như trình biên dịch <code>javac</code>. Mã nguồn <code>.java</code> được biên dịch thành bytecode <code>.class</code>, chạy được trên mọi hệ điều hành có JVM.</p>
+<div class="eg"><b>Ví dụ thực tế.</b> Trường <code>balance</code> để <code>private</code> và chỉ đổi được qua <code>deposit()</code>, nên không nơi nào gán thẳng số dư âm. Máy chỉ chạy ứng dụng cần một môi trường chạy Java; máy lập trình cần JDK vì phải biên dịch bằng <code>javac</code>.</div>
 </div></details>
 </div></details>
 
@@ -410,6 +426,7 @@ System.out.println(points.contains(new Point(1, 2)));</pre>
   <tr><td><code>FULL OUTER JOIN</code></td><td>Mọi dòng của cả hai bảng (MySQL không hỗ trợ; ghép <code>LEFT JOIN</code> và <code>RIGHT JOIN</code> bằng <code>UNION</code>)</td></tr>
   <tr><td><code>CROSS JOIN</code></td><td>Mọi tổ hợp, số dòng là tích hai bảng</td></tr>
 </table></div>
+<div class="eg"><b>Ví dụ thực tế.</b> Báo cáo "mọi người dùng kèm tổng tiền đã giao dịch": <code>LEFT JOIN</code>, người chưa giao dịch vẫn hiện với tổng là <code>NULL</code>. Báo cáo "mọi giao dịch kèm tên người thực hiện": <code>INNER JOIN</code>, mỗi giao dịch một dòng và người chưa giao dịch không xuất hiện (chỉ muốn danh sách người đã từng giao dịch thì thêm <code>DISTINCT</code> hoặc dùng <code>EXISTS</code>). Sinh mọi biến thể của một mẫu áo từ 3 cỡ và 4 màu: <code>CROSS JOIN</code> cho 12 dòng.</div>
 <p>Bẫy hay gặp: điều kiện so sánh giá trị trên cột của bảng phải (ví dụ <code>t.status = 'success'</code>) đặt ở <code>WHERE</code> sẽ loại các dòng không khớp, biến <code>LEFT JOIN</code> thành <code>INNER JOIN</code>; muốn giữ dòng không khớp thì đặt điều kiện đó trong <code>ON</code>. Ngoại lệ có chủ đích: <code>WHERE t.id IS NULL</code> để lấy đúng các dòng không khớp. So sánh với <code>NULL</code> dùng <code>IS NULL</code>, không dùng <code>= NULL</code>. <code>COUNT(*)</code> đếm dòng, <code>COUNT(cột)</code> bỏ qua <code>NULL</code>.</p>
 </div></details>
 
