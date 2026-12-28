@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Demo preview</title>
+<!-- Development page: preview.html?file=NAME shows every step of every demo in demos/NAME.js, stacked.
+     Add &demo=ID to show one demo, &theme=dark for the dark tokens. -->
+<style>
+:root {
+  --bg: #faf9f5; --surface: #ffffff; --sunken: #f1efe8; --text: #1c1e24; --muted: #565e6c;
+  --line: #e3e0d8; --control: #878377; --accent: #4338ca; --accent-soft: #eef0ff; --accent-line: #c3c8f5;
+  --ok: #166b3a; --ok-soft: #e4f3e9; --again: #8f4a06; --again-soft: #fbefd9; --code-bg: #f4f2ec;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root.dark {
+  --bg: #101216; --surface: #181b21; --sunken: #1f232b; --text: #e8eaee; --muted: #a6adba;
+  --line: #2a2f39; --control: #747c8c; --accent: #aab4ff; --accent-soft: #232848; --accent-line: #3d4585;
+  --ok: #7ad9a3; --ok-soft: #152e1f; --again: #f0b865; --again-soft: #33260f; --code-bg: #14171c;
+}
+body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--sans); max-width: 720px; }
+code { font: 400 .9em var(--mono); background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+h2 { font-size: 1rem; margin: 18px 0 4px; }
+.shot { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--surface); }
+.shot svg { display: block; width: 100%; height: auto; }
+.shot p { margin: 4px 0 0; }
+.shot small { color: var(--muted); }
+</style>
+<link rel="stylesheet" href="../demo.css">
+</head>
+<body>
+<script src="../demo.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get('theme') === 'dark') document.documentElement.classList.add('dark');
+const script = document.createElement('script');
+script.src = (params.get('file') || 'reference') + '.js';
+script.onload = () => {
+  const only = params.get('demo');
+  for (const [id, def] of Object.entries(Demo.registry)) {
+    if (only && id !== only) continue;
+    const title = document.createElement('h2');
+    title.textContent = id + ': ' + def.title;
+    document.body.append(title);
+    def.steps.forEach((step, i) => {
+      const shot = document.createElement('div');
+      shot.className = 'shot';
+      shot.innerHTML = `<small>Bước ${i + 1}/${def.steps.length}</small><svg viewBox="0 0 640 ${def.height || 220}">${Demo.frame(def, i)}</svg><p>${step.caption}</p>`;
+      document.body.append(shot);
+    });
+  }
+};
+document.body.append(script);
+</script>
+</body>
+</html>

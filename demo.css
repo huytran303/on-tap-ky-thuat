@@ -1,0 +1,59 @@
+/* Step-by-step visual demos (see demo.js). Colours come from the page's own tokens, so both themes work. */
+.demo { margin: 14px 0; }
+.demo-frame { margin: 0; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--surface); }
+.demo-frame figcaption { font-weight: 700; font-size: .9375rem; color: var(--accent); }
+.demo-stage { overflow-x: auto; margin: 8px 0 0; }
+.demo-stage svg { display: block; width: 100%; min-width: 540px; height: auto; }
+.demo-caption { min-height: 4.8em; margin: 8px 0; }
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo-controls button {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--control); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: 600 .875rem var(--sans); cursor: pointer;
+}
+.demo-controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.demo-controls button:disabled { opacity: .45; cursor: not-allowed; }
+.demo-count { margin-left: auto; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .demo-frame figcaption::after {
+    content: "Vuốt ngang trên hình để xem hết, hoặc xoay ngang điện thoại.";
+    display: block; font-weight: 400; font-size: .8125rem; color: var(--muted);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo-stage svg > g { animation: demo-in .25s ease-out; }
+  @keyframes demo-in { from { opacity: .35; } to { opacity: 1; } }
+}
+
+/* Drawing vocabulary. Modifiers: hi = the thing being looked at, ok = done or correct, bad = wrong or conflict, dim = out of play. */
+.d-cell { fill: var(--surface); stroke: var(--control); stroke-width: 1.5; }
+.d-cell.hi { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.d-cell.ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+.d-cell.bad { fill: var(--again-soft); stroke: var(--again); stroke-width: 2; }
+.d-cell.dim { fill: var(--sunken); stroke: var(--line); }
+.d-cell.dash { stroke-dasharray: 5 4; }
+/* solid = a filled bar (load, level) rather than a container. */
+.d-cell.solid { fill: var(--control); }
+.d-cell.solid.hi { fill: var(--accent); }
+.d-cell.solid.ok { fill: var(--ok); }
+.d-cell.solid.bad { fill: var(--again); }
+.d-text { font: 500 15px var(--sans); fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.d-text.small { font-size: 12px; fill: var(--muted); }
+.d-text.bold { font-weight: 700; }
+.d-text.mono { font-family: var(--mono); font-size: 13px; }
+.d-text.left { text-anchor: start; }
+.d-text.right { text-anchor: end; }
+.d-text.hi { fill: var(--accent); }
+.d-text.ok { fill: var(--ok); }
+.d-text.bad { fill: var(--again); }
+.d-text.dim { fill: var(--muted); }
+.d-line { fill: none; stroke: var(--control); stroke-width: 1.5; }
+.d-line.hi { stroke: var(--accent); stroke-width: 2.5; }
+.d-line.ok { stroke: var(--ok); stroke-width: 2; }
+.d-line.bad { stroke: var(--again); stroke-width: 2; }
+.d-line.dim { stroke: var(--line); }
+.d-line.dash { stroke-dasharray: 5 4; }
+.d-head { fill: var(--control); stroke: none; }
+.d-head.hi { fill: var(--accent); }
+.d-head.ok { fill: var(--ok); }
+.d-head.bad { fill: var(--again); }
+.d-head.dim { fill: var(--line); }
