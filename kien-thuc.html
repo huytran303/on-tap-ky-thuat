@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Kiến thức ôn Technical Assessment</title>
+<style>
+/* Tokens shared with index.html so both pages look alike. */
+:root {
+  --bg: #faf9f5; --surface: #ffffff; --sunken: #f1efe8; --text: #1c1e24; --muted: #565e6c;
+  --line: #e3e0d8; --control: #878377;
+  --accent: #4338ca; --accent-soft: #eef0ff; --accent-line: #c3c8f5;
+  --ok: #166b3a; --ok-soft: #e4f3e9; --again: #8f4a06; --again-soft: #fbefd9;
+  --code-bg: #f4f2ec;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --top: 52px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101216; --surface: #181b21; --sunken: #1f232b; --text: #e8eaee; --muted: #a6adba;
+    --line: #2a2f39; --control: #747c8c;
+    --accent: #aab4ff; --accent-soft: #232848; --accent-line: #3d4585;
+    --ok: #7ad9a3; --ok-soft: #152e1f; --again: #f0b865; --again-soft: #33260f;
+    --code-bg: #14171c;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--top) + 12px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--sans); }
+h1, h2, h3 { line-height: 1.3; margin: 0; text-wrap: balance; }
+p { margin: .6em 0; }
+a { color: var(--accent); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.top {
+  position: sticky; top: 0; z-index: 10; min-height: var(--top); padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.top h1 { font-size: 1rem; margin-right: auto; }
+.top .progress { font-weight: 600; color: var(--ok); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 80px; }
+.toc { padding: 16px 0 0; font-size: .9375rem; }
+.toc ol { margin: 0; padding-left: 2em; columns: 16em; column-gap: 32px; }
+.toc li { padding: 2px 0; break-inside: avoid; }
+@media (min-width: 960px) {
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; }
+  .toc { position: sticky; top: var(--top); align-self: start; max-height: calc(100vh - var(--top)); overflow: auto; padding-bottom: 24px; }
+  .toc ol { columns: auto; }
+}
+main { min-width: 0; }
+[hidden] { display: none !important; }
+main { counter-reset: part; }
+section { padding-top: 32px; counter-increment: part; }
+h2 { font-size: 1.5rem; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+h2::before { content: "Phần " counter(part); display: block; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.quiz-options { display: grid; gap: 8px; margin: 12px 0; }
+.quiz-options label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.quiz-options label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.quiz-meta { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--control); border-radius: 10px; background: var(--surface); color: var(--text); font: 600 .9375rem var(--sans); cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.right { color: var(--ok); font-weight: 600; }
+.wrong { color: var(--again); font-weight: 600; }
+.topic { margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.topic > header { display: flex; align-items: flex-start; gap: 12px; }
+.topic h3 { font-size: 1.125rem; margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: .875rem; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.done input { width: 18px; height: 18px; accent-color: var(--ok); }
+.topic:has(.done input:checked) { border-color: var(--ok); }
+.sign { color: var(--muted); }
+.sign b { color: var(--text); }
+.note { margin: 12px 0; padding: 10px 14px; border-left: 4px solid var(--again); background: var(--again-soft); border-radius: 0 8px 8px 0; }
+.lc { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: .875rem; }
+.lc::before { content: "Bài luyện:"; font-weight: 600; align-self: center; margin-right: 2px; }
+.lc a { display: inline-block; padding: 3px 10px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); text-decoration: none; }
+.lc a:hover { text-decoration: underline; }
+pre { margin: 10px 0; padding: 12px 14px; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 400 .85rem/1.55 var(--mono); tab-size: 2; }
+code { font: 400 .9em var(--mono); background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+details { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+summary { padding: 10px 14px; font-weight: 600; cursor: pointer; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details > div { padding: 4px 14px 12px; }
+.table { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
+th, td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+ul, ol { padding-left: 1.3em; margin: .5em 0; }
+li { margin: .2em 0; }
+@media print { .top, .toc { display: none; } details > div { display: block; } .topic { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Kiến thức ôn Technical Assessment</h1>
+  <a href="index.html">Lịch ôn theo ngày</a>
+  <span class="progress" id="progress" aria-live="polite"></span>
+</div>
+<div class="wrap">
+<nav class="toc" aria-label="Mục lục">
+  <ol>
+    <li><a href="#tong-quan">Tổng quan và thứ tự ôn</a></li>
+    <li><a href="#js-khi-thi">JavaScript khi làm bài code</a></li>
+    <li><a href="#debug">Coding và debugging</a></li>
+    <li><a href="#dsa">Cấu trúc dữ liệu và giải thuật</a></li>
+    <li><a href="#clean-code">Clean Code</a></li>
+    <li><a href="#oop">OOP</a></li>
+    <li><a href="#database">Database và SQL</a></li>
+    <li><a href="#http">HTTP, REST, bảo mật web</a></li>
+    <li><a href="#frontend">JavaScript, TypeScript, React</a></li>
+    <li><a href="#backend">Backend và hệ thống</a></li>
+    <li><a href="#cs">Nền tảng CS</a></li>
+    <li><a href="#trac-nghiem">Trắc nghiệm bấm giờ</a></li>
+    <li><a href="#thi-thu">Thi thử và ngày thi</a></li>
+  </ol>
+</nav>
+<main>
+
+<!-- ============================================================ -->
+<section id="tong-quan">
+<h2>Tổng quan và thứ tự ôn</h2>
+<div class="note">
+  Cập nhật 28/12/2026: theo email mời, vòng kỹ thuật thi tại chỗ ngày 07/01/2027 và làm trên giấy (mang bút chì, tẩy, bút bi). Nội dung đề không được công bố. Các ghi chú về nền tảng thi online trong trang này chỉ còn để tham khảo; lịch ôn và cách luyện viết tay nằm ở <a href="index.html">trang lịch ôn theo ngày</a>.
+</div>
+<p><b>Format mùa 2025</b>, theo review của một ứng viên Software Engineer trên VOZ do ChatGPT tóm tắt. Kiểm tra ngày 23/12/2026: hai thread VOZ về MoMo Talent 2025 có thật, và các đoạn đọc được xác nhận bài test chia 4 phần theo từng vị trí, track Software Engineer có thuật toán và clean code. Phần REST API, phần debugging, số câu, thời gian và quy định không quay lại câu trước thì chưa đối chiếu được với bài gốc. Mùa 2027 có thể khác.</p>
+<div class="table"><table>
+  <tr><th>Phần</th><th>Nội dung</th><th>Hình thức</th><th>Ôn ở đâu</th></tr>
+  <tr><td>1</td><td>Coding và debugging</td><td>Sửa lỗi đoạn code có sẵn, được chọn ngôn ngữ</td><td><a href="#debug">Coding và debugging</a>, <a href="#js-khi-thi">JavaScript khi làm bài</a></td></tr>
+  <tr><td>2</td><td>Clean Code và best practices</td><td>Trắc nghiệm</td><td><a href="#clean-code">Clean Code</a>, <a href="#oop">OOP</a></td></tr>
+  <tr><td>3</td><td>REST API</td><td>Trắc nghiệm</td><td><a href="#http">HTTP, REST</a></td></tr>
+  <tr><td>4</td><td>Cấu trúc dữ liệu và giải thuật</td><td>Trắc nghiệm, được cho là phần khó nhất vì phạm vi rộng</td><td><a href="#dsa">Giải thuật</a></td></tr>
+</table></div>
+<p>Cũng theo review đó: mỗi phần trắc nghiệm có khoảng 12 đến 16 câu trong khoảng 10 phút, và không quay lại được câu đã qua. <a href="#trac-nghiem">Bộ trắc nghiệm bấm giờ</a> ở cuối trang mô phỏng đúng kiểu này.</p>
+<div class="table"><table>
+  <tr><th>Ưu tiên</th><th>Nội dung</th><th>Thời gian gợi ý</th><th>Cách ôn</th></tr>
+  <tr><td>1</td><td><a href="#dsa">Giải thuật</a>: lý thuyết và độ phức tạp trước, template sau</td><td>khoảng 30%</td><td>Thuộc các bảng, rồi gõ lại template không nhìn</td></tr>
+  <tr><td>2</td><td><a href="#debug">Debugging</a> bằng JavaScript</td><td>khoảng 20%</td><td>Tìm lỗi trước khi mở đáp án</td></tr>
+  <tr><td>3</td><td><a href="#clean-code">Clean Code</a>, <a href="#oop">OOP và SOLID</a></td><td>khoảng 20%</td><td>Nhìn code, gọi tên được vấn đề</td></tr>
+  <tr><td>4</td><td><a href="#http">HTTP và REST</a></td><td>khoảng 15%</td><td>Thuộc bảng method và mã trạng thái</td></tr>
+  <tr><td>5</td><td><a href="#database">SQL và database</a></td><td>khoảng 10%</td><td>Tự viết truy vấn trước khi mở đáp án</td></tr>
+  <tr><td>6</td><td><a href="#frontend">JS/TS/React</a>, <a href="#backend">backend</a>, <a href="#cs">nền tảng CS</a></td><td>khoảng 5%</td><td>Đọc lướt, để dành cho vòng phỏng vấn</td></tr>
+</table></div>
+<p>Tỉ lệ thời gian là gợi ý cũ, viết khi chưa biết hình thức thi; thứ tự và thời lượng hiện dùng nằm ở <a href="index.html">trang lịch ôn theo ngày</a>. Mỗi mục có ô "Đã nắm"; tiến độ được lưu trong trình duyệt này.</p>
+<p>Phần kể về dự án và cách nói về việc dùng AI nằm ở trang ôn dự án riêng (lưu trên máy, không đăng ở đây).</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="js-khi-thi">
+<h2>JavaScript khi làm bài code</h2>
+
+<article class="topic" id="js-gotchas">
+<header><h3>Những chỗ JavaScript hay làm sai bài</h3><label class="done"><input type="checkbox" data-k="js-gotchas">Đã nắm</label></header>
+<div class="table"><table>
+  <tr><th>Tình huống</th><th>Sai</th><th>Đúng</th></tr>
+  <tr><td>Sắp xếp số</td><td><code>arr.sort()</code> so sánh theo chuỗi: <code>[10, 9, 1]</code> thành <code>[1, 10, 9]</code></td><td><code>arr.sort((a, b) =&gt; a - b)</code></td></tr>
+  <tr><td>Mảng 2 chiều</td><td><code>new Array(m).fill([])</code>: mọi hàng là cùng một mảng</td><td><code>Array.from({ length: m }, () =&gt; new Array(n).fill(0))</code></td></tr>
+  <tr><td>Hàng đợi</td><td><code>queue.shift()</code> tốn O(n) mỗi lần</td><td>Giữ một biến <code>head</code> chạy trên mảng (xem template BFS)</td></tr>
+  <tr><td>Số lớn</td><td>Tích hoặc tổng vượt 2<sup>53</sup> − 1 (khoảng 9 × 10<sup>15</sup>) bị sai số</td><td><code>BigInt</code>, hoặc lấy modulo sau mỗi bước nếu đề cho</td></tr>
+  <tr><td>Chia lấy nguyên</td><td><code>a / b</code> ra số thực</td><td><code>Math.floor(a / b)</code>; với số âm dùng <code>Math.trunc</code> nếu đề làm tròn về 0</td></tr>
+  <tr><td>Modulo số âm</td><td><code>-7 % 3</code> là <code>-1</code></td><td><code>((x % m) + m) % m</code></td></tr>
+  <tr><td>Nối chuỗi trong vòng lặp dài</td><td><code>s += c</code> nhiều lần</td><td>Đẩy vào mảng rồi <code>join('')</code></td></tr>
+  <tr><td>Đếm, tra cứu</td><td>Object thường với key là số hoặc key bất kỳ</td><td><code>Map</code> và <code>Set</code></td></tr>
+  <tr><td>Đệ quy sâu</td><td>Khoảng 10.000 mức là tràn stack</td><td>Đổi sang vòng lặp với stack tự quản</td></tr>
+  <tr><td>Heap</td><td>JavaScript không có sẵn priority queue</td><td>Thuộc template <a href="#dsa-heap">MinHeap</a></td></tr>
+</table></div>
+<p>Nếu đề bắt tự đọc input (thường thì nền tảng chỉ yêu cầu viết thân hàm):</p>
+<pre>const lines = require('fs').readFileSync(0, 'utf8').trim().split('\n');
+const n = Number(lines[0]);
+const nums = lines[1].split(' ').map(Number);</pre>
+</article>
+
+<article class="topic" id="js-complexity">
+<header><h3>Ước lượng độ phức tạp từ ràng buộc</h3><label class="done"><input type="checkbox" data-k="js-complexity">Đã nắm</label></header>
+<p>Đọc ràng buộc của <code>n</code> trước khi nghĩ lời giải. Ước lượng thô: khoảng 10<sup>8</sup> phép tính đơn giản mỗi giây.</p>
+<div class="table"><table>
+  <tr><th>n tối đa</th><th>Độ phức tạp chấp nhận được</th><th>Hướng nghĩ</th></tr>
+  <tr><td>20</td><td>O(2<sup>n</sup>), O(n!) với n ≤ 10</td><td>Backtracking, duyệt mọi tập con</td></tr>
+  <tr><td>500</td><td>O(n<sup>3</sup>)</td><td>DP ba vòng lặp</td></tr>
+  <tr><td>5.000</td><td>O(n<sup>2</sup>)</td><td>DP hai chiều, hai vòng lặp</td></tr>
+  <tr><td>10<sup>5</sup> đến 10<sup>6</sup></td><td>O(n log n)</td><td>Sắp xếp, binary search, heap</td></tr>
+  <tr><td>10<sup>7</sup> trở lên</td><td>O(n) hoặc O(log n)</td><td>Hash map, two pointers, công thức</td></tr>
+</table></div>
+<div class="table"><table>
+  <tr><th>Cấu trúc</th><th>Truy cập</th><th>Tìm</th><th>Thêm</th><th>Xoá</th></tr>
+  <tr><td>Mảng</td><td>O(1)</td><td>O(n)</td><td>cuối O(1), giữa O(n)</td><td>cuối O(1), giữa O(n)</td></tr>
+  <tr><td>Hash map, Set</td><td>không có</td><td>O(1) trung bình</td><td>O(1) trung bình</td><td>O(1) trung bình</td></tr>
+  <tr><td>Linked list</td><td>O(n)</td><td>O(n)</td><td>O(1) khi đã có nút</td><td>O(1) khi đã có nút</td></tr>
+  <tr><td>Cây tìm kiếm cân bằng</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+  <tr><td>Heap</td><td>đỉnh O(1)</td><td>O(n)</td><td>O(log n)</td><td>lấy đỉnh O(log n)</td></tr>
+</table></div>
+<p>Bảng các thuật toán sắp xếp nằm ở mục <a href="#dsa-theory">lý thuyết cho trắc nghiệm</a>.</p>
+</article>
+
+<article class="topic" id="js-process">
+<header><h3>Quy trình giải một bài</h3><label class="done"><input type="checkbox" data-k="js-process">Đã nắm</label></header>
+<ol>
+  <li>Đọc ràng buộc: kích thước input, giá trị âm, phần tử trùng, input rỗng.</li>
+  <li>Chạy tay một ví dụ nhỏ để chắc đã hiểu đề.</li>
+  <li>Nghĩ lời giải vét cạn trước, nêu độ phức tạp của nó.</li>
+  <li>Tìm chỗ lặp lại công việc để tối ưu: tra cứu thì dùng hash map, đã sắp xếp thì two pointers hoặc binary search, đoạn con liên tiếp thì sliding window hoặc prefix sum.</li>
+  <li>Viết code, rồi thử các trường hợp biên: rỗng, một phần tử, toàn phần tử giống nhau, giá trị lớn nhất.</li>
+</ol>
+<p>Nếu bài chấm theo từng test case, lời giải vét cạn đúng vẫn có điểm một phần. Nộp nó trước rồi mới tối ưu.</p>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="debug">
+<h2>Coding và debugging</h2>
+<p>Nếu phần code là sửa lỗi một đoạn code có sẵn, kỹ năng cần là đọc code của người khác và tìm input làm nó sai, không phải viết lời giải từ đầu.</p>
+
+<article class="topic" id="debug-method">
+<header><h3>Cách tìm lỗi trong code có sẵn</h3><label class="done"><input type="checkbox" data-k="debug-method">Đã nắm</label></header>
+<ol>
+  <li>Đọc tên hàm và mô tả để biết nó <b>phải</b> làm gì, trước khi đọc nó <b>đang</b> làm gì.</li>
+  <li>Chạy tay với input nhỏ và input biên: rỗng, một phần tử, số âm, phần tử trùng, đã sắp xếp.</li>
+  <li>Soát các điểm hay sai theo bảng dưới.</li>
+  <li>Sửa ít nhất có thể. Không viết lại cả hàm: bài chấm bằng test, và viết lại dễ tạo lỗi mới.</li>
+  <li>Chạy lại input đã làm nó sai, rồi một input bình thường.</li>
+</ol>
+<div class="table"><table>
+  <tr><th>Loại lỗi</th><th>Nhìn vào đâu</th></tr>
+  <tr><td>Off-by-one</td><td><code>&lt;</code> hay <code>&lt;=</code>, bắt đầu từ 0 hay 1, <code>length</code> hay <code>length - 1</code>, vòng trong bắt đầu từ <code>i</code> hay <code>i + 1</code></td></tr>
+  <tr><td>Giá trị khởi tạo</td><td><code>max = 0</code> sai với mảng toàn số âm; <code>min = 0</code>; tổng hay tích bắt đầu sai</td></tr>
+  <tr><td>Điều kiện dừng</td><td>Đệ quy thiếu trường hợp gốc; <code>while</code> không tiến tới điều kiện thoát</td></tr>
+  <tr><td>Kiểu và so sánh</td><td><code>==</code> ép kiểu; chuỗi cộng số; <code>sort()</code> không có hàm so sánh; chia ra số thực</td></tr>
+  <tr><td>Sửa dữ liệu khi đang duyệt</td><td><code>splice</code> trong vòng <code>for</code>; hàm làm đổi mảng đầu vào</td></tr>
+  <tr><td>Tham chiếu</td><td>Hai biến trỏ cùng một object hoặc mảng; sao chép nông</td></tr>
+  <tr><td>Bất đồng bộ</td><td>Thiếu <code>await</code>; <code>forEach</code> với hàm <code>async</code>; đọc kết quả trước khi promise xong</td></tr>
+  <tr><td>Số</td><td>Số thực (0,1 + 0,2); vượt 2<sup>53</sup> − 1; modulo số âm</td></tr>
+</table></div>
+</article>
+
+<article class="topic" id="debug-exercises">
+<header><h3>Tám bài tìm lỗi</h3><label class="done"><input type="checkbox" data-k="debug-exercises">Đã làm</label></header>
+<p>Mỗi hàm có một lỗi (bài 4 có hai). Tìm input làm nó sai rồi mới mở đáp án. Mọi bản sửa đã được chạy thử.</p>
+
+<p><b>Bài 1.</b> Tính tổng các phần tử.</p>
+<pre data-bug="sum">function sum(nums) {
+  let total = 0;
+  for (let i = 0; i &lt;= nums.length; i++) total += nums[i];
+  return total;
+}</pre>
+<details><summary>Đáp án 1</summary><div>
+<p>Off-by-one: <code>i &lt;= nums.length</code> đọc quá một phần tử, <code>nums[nums.length]</code> là <code>undefined</code>, nên tổng thành <code>NaN</code>.</p>
+<pre data-fix="sum">function sum(nums) {
+  let total = 0;
+  for (let i = 0; i &lt; nums.length; i++) total += nums[i];
+  return total;
+}</pre>
+</div></details>
+
+<p><b>Bài 2.</b> Binary search trả về vị trí của <code>target</code>, hoặc -1.</p>
+<pre data-bug="search">function search(nums, target) {
+  let lo = 0, hi = nums.length - 1;
+  while (lo &lt;= hi) {
+    const mid = (lo + hi) / 2;
+    if (nums[mid] === target) return mid;
+    if (nums[mid] &lt; target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}</pre>
+<details><summary>Đáp án 2</summary><div>
+<p><code>(lo + hi) / 2</code> ra số thực (ví dụ 1,5), <code>nums[1.5]</code> là <code>undefined</code>. Với <code>search([1, 3, 5, 7], 3)</code> hàm trả về -1. JavaScript không có phép chia nguyên; phải làm tròn xuống.</p>
+<pre data-fix="search">function search(nums, target) {
+  let lo = 0, hi = nums.length - 1;
+  while (lo &lt;= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (nums[mid] === target) return mid;
+    if (nums[mid] &lt; target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}</pre>
+</div></details>
+
+<p><b>Bài 3.</b> Tìm giá trị lớn nhất.</p>
+<pre data-bug="maxOf">function maxOf(nums) {
+  let max = 0;
+  for (const x of nums) {
+    if (x &gt; max) max = x;
+  }
+  return max;
+}</pre>
+<details><summary>Đáp án 3</summary><div>
+<p>Giá trị khởi tạo sai: với mảng toàn số âm như <code>[-5, -2, -9]</code> hàm trả về 0, một số không có trong mảng.</p>
+<pre data-fix="maxOf">function maxOf(nums) {
+  let max = -Infinity;
+  for (const x of nums) {
+    if (x &gt; max) max = x;
+  }
+  return max;
+}</pre>
+</div></details>
+
+<p><b>Bài 4.</b> Tính trung vị (hai lỗi).</p>
+<pre data-bug="median">function median(nums) {
+  const sorted = nums.sort();
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}</pre>
+<details><summary>Đáp án 4</summary><div>
+<p>Lỗi 1: <code>sort()</code> không có hàm so sánh thì so theo chuỗi, <code>[10, 9, 1]</code> thành <code>[1, 10, 9]</code> và trung vị ra 10 thay vì 9. Lỗi 2: <code>sort()</code> sắp xếp tại chỗ nên làm đổi mảng của nơi gọi.</p>
+<pre data-fix="median">function median(nums) {
+  const sorted = [...nums].sort((a, b) =&gt; a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}</pre>
+</div></details>
+
+<p><b>Bài 5.</b> Tính giai thừa.</p>
+<pre data-bug="factorial">function factorial(n) {
+  if (n === 1) return 1;
+  return n * factorial(n - 1);
+}</pre>
+<details><summary>Đáp án 5</summary><div>
+<p>Trường hợp gốc thiếu <code>n = 0</code>: <code>factorial(0)</code> gọi tiếp với -1, -2 và không bao giờ dừng, cuối cùng tràn stack. Theo định nghĩa 0! = 1.</p>
+<pre data-fix="factorial">function factorial(n) {
+  if (n &lt;= 1) return 1;
+  return n * factorial(n - 1);
+}</pre>
+</div></details>
+
+<p><b>Bài 6.</b> Cộng số dư của nhiều ví; <code>fetchBalance(id)</code> trả về một promise.</p>
+<pre data-bug="totalBalance">async function totalBalance(ids, fetchBalance) {
+  let total = 0;
+  ids.forEach(async (id) =&gt; {
+    total += await fetchBalance(id);
+  });
+  return total;
+}</pre>
+<details><summary>Đáp án 6</summary><div>
+<p><code>forEach</code> không chờ các hàm <code>async</code>: nó khởi động chúng rồi chạy tiếp, nên hàm trả về 0 trước khi có số dư nào về. Dùng <code>for...of</code> để chờ lần lượt, hoặc <code>Promise.all</code> để chạy song song.</p>
+<pre data-fix="totalBalance">async function totalBalance(ids, fetchBalance) {
+  const balances = await Promise.all(ids.map((id) =&gt; fetchBalance(id)));
+  return balances.reduce((total, b) =&gt; total + b, 0);
+}</pre>
+</div></details>
+
+<p><b>Bài 7.</b> Bỏ các số âm khỏi mảng.</p>
+<pre data-bug="removeNegatives">function removeNegatives(nums) {
+  for (let i = 0; i &lt; nums.length; i++) {
+    if (nums[i] &lt; 0) nums.splice(i, 1);
+  }
+  return nums;
+}</pre>
+<details><summary>Đáp án 7</summary><div>
+<p>Xoá phần tử khi đang duyệt: sau <code>splice</code>, phần tử kế tiếp dồn về vị trí <code>i</code>, rồi <code>i++</code> bỏ qua nó. <code>[1, -1, -2, 3]</code> cho ra <code>[1, -2, 3]</code>. Dùng <code>filter</code> để tạo mảng mới.</p>
+<pre data-fix="removeNegatives">function removeNegatives(nums) {
+  return nums.filter((x) =&gt; x &gt;= 0);
+}</pre>
+</div></details>
+
+<p><b>Bài 8.</b> Kiểm tra mảng có phần tử trùng không.</p>
+<pre data-bug="hasDuplicate">function hasDuplicate(nums) {
+  for (let i = 0; i &lt; nums.length; i++) {
+    for (let j = i; j &lt; nums.length; j++) {
+      if (nums[i] === nums[j]) return true;
+    }
+  }
+  return false;
+}</pre>
+<details><summary>Đáp án 8</summary><div>
+<p>Vòng trong bắt đầu từ <code>j = i</code> nên mỗi phần tử được so với chính nó: mọi mảng không rỗng đều trả về <code>true</code>. Sửa thành <code>j = i + 1</code>. Cách tốt hơn là dùng <code>Set</code>, O(n) thay vì O(n<sup>2</sup>).</p>
+<pre data-fix="hasDuplicate">function hasDuplicate(nums) {
+  return new Set(nums).size !== nums.length;
+}</pre>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="dsa">
+<h2>Cấu trúc dữ liệu và giải thuật</h2>
+<p>Mục đầu là lý thuyết cho trắc nghiệm. Các mục sau là mẫu giải bài: mỗi mẫu có dấu hiệu nhận biết, một template đã chạy thử, và vài bài luyện trên LeetCode.</p>
+
+<article class="topic" id="dsa-theory">
+<header><h3>Lý thuyết cho trắc nghiệm</h3><label class="done"><input type="checkbox" data-k="dsa-theory">Đã nắm</label></header>
+<div class="table"><table>
+  <tr><th>Sắp xếp</th><th>Tốt nhất</th><th>Trung bình</th><th>Xấu nhất</th><th>Bộ nhớ thêm</th><th>Ổn định</th></tr>
+  <tr><td>Bubble sort</td><td>O(n)</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>Có</td></tr>
+  <tr><td>Selection sort</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>Không</td></tr>
+  <tr><td>Insertion sort</td><td>O(n)</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>Có</td></tr>
+  <tr><td>Merge sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Có</td></tr>
+  <tr><td>Quick sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n<sup>2</sup>)</td><td>O(log n)</td><td>Không</td></tr>
+  <tr><td>Heap sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>Không</td></tr>
+  <tr><td>Counting sort</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n + k)</td><td>Có</td></tr>
+  <tr><td>Bucket sort</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n<sup>2</sup>)</td><td>O(n + k)</td><td>Tuỳ cách cài</td></tr>
+</table></div>
+<ul>
+  <li><b>Ổn định (stable):</b> các phần tử bằng nhau giữ nguyên thứ tự tương đối như trước khi sắp xếp. Quan trọng khi sắp xếp theo nhiều tiêu chí lần lượt.</li>
+  <li><b>Tại chỗ (in-place):</b> chỉ cần O(1) bộ nhớ thêm, hoặc O(log n) cho stack đệ quy.</li>
+  <li>Quick sort xấu nhất khi pivot luôn là phần tử nhỏ nhất hoặc lớn nhất, ví dụ mảng đã sắp xếp mà chọn pivot ở đầu.</li>
+  <li>Bubble và insertion sort đạt O(n) trên mảng đã sắp xếp (bubble cần cờ dừng sớm). Insertion sort tốt cho mảng nhỏ hoặc gần như đã sắp xếp.</li>
+  <li>Sắp xếp dựa trên so sánh không thể nhanh hơn O(n log n) trong trường hợp xấu nhất. Counting và bucket sort vượt được vì không so sánh; <code>k</code> là khoảng giá trị (counting) hoặc số bucket.</li>
+  <li><code>Array.prototype.sort</code> của JavaScript ổn định từ ES2019 và chạy O(n log n).</li>
+</ul>
+<details><summary>Hash table hoạt động thế nào? Va chạm (collision) là gì?</summary><div>
+<p>Hàm băm đổi khoá thành một chỉ số trong mảng. Hai khoá khác nhau ra cùng chỉ số là va chạm. Hai cách xử lý: <b>chaining</b> (mỗi ô giữ một danh sách các phần tử) và <b>open addressing</b> (tìm ô trống kế tiếp). Tra cứu trung bình O(1); xấu nhất O(n) khi mọi khoá dồn vào một ô. Khi tỉ lệ lấp đầy (load factor) vượt ngưỡng, bảng được mở rộng và băm lại toàn bộ, tốn O(n) cho lần đó nhưng tính trung bình mỗi lần thêm vẫn là O(1).</p>
+</div></details>
+<details><summary>Chọn cấu trúc dữ liệu nào cho tình huống nào?</summary><div>
+<div class="table"><table>
+  <tr><th>Tình huống</th><th>Cấu trúc</th></tr>
+  <tr><td>Hoàn tác, ghép ngoặc, DFS không đệ quy, call stack</td><td>Stack (vào sau ra trước)</td></tr>
+  <tr><td>Hàng chờ xử lý, BFS</td><td>Queue (vào trước ra trước)</td></tr>
+  <tr><td>Thêm và lấy ở cả hai đầu, cửa sổ trượt lấy max</td><td>Deque</td></tr>
+  <tr><td>Kiểm tra đã tồn tại, bỏ trùng</td><td>Set</td></tr>
+  <tr><td>Tra theo khoá, đếm tần suất</td><td>Hash map</td></tr>
+  <tr><td>Luôn lấy phần tử ưu tiên cao nhất, top k</td><td>Heap (priority queue)</td></tr>
+  <tr><td>Dữ liệu có thứ tự, tìm theo khoảng</td><td>Cây tìm kiếm cân bằng, hoặc mảng đã sắp xếp cùng binary search</td></tr>
+  <tr><td>Gợi ý theo tiền tố (autocomplete)</td><td>Trie</td></tr>
+  <tr><td>LRU cache với get và put O(1)</td><td>Hash map cùng doubly linked list</td></tr>
+  <tr><td>Thêm và xoá nhiều ở giữa khi đã có con trỏ tới nút</td><td>Linked list</td></tr>
+  <tr><td>Truy cập ngẫu nhiên theo chỉ số</td><td>Mảng</td></tr>
+</table></div>
+</div></details>
+<details><summary>Cây nhị phân, BST và heap khác nhau thế nào?</summary><div>
+<ul>
+  <li><b>Cây nhị phân:</b> mỗi nút có tối đa hai con, không có ràng buộc về giá trị.</li>
+  <li><b>BST:</b> mọi nút bên trái nhỏ hơn nút cha, mọi nút bên phải lớn hơn. Tìm, thêm, xoá tốn O(h) với h là chiều cao: O(log n) khi cây cân bằng, O(n) khi cây lệch thành một đường (chèn dữ liệu đã sắp xếp). AVL và Red-Black tree tự cân bằng để giữ O(log n). Duyệt inorder cho dãy tăng dần.</li>
+  <li><b>Heap:</b> cây nhị phân đầy đủ, lưu trong mảng; với min-heap, nút cha nhỏ hơn hoặc bằng hai con. Chỉ bảo đảm đỉnh là nhỏ nhất, không phải dãy đã sắp xếp. Xem đỉnh O(1), thêm và lấy đỉnh O(log n), dựng heap từ n phần tử O(n). Con của nút <code>i</code> ở <code>2i + 1</code> và <code>2i + 2</code>.</li>
+</ul>
+</div></details>
+<details><summary>Đồ thị: biểu diễn và các thuật toán cần nhớ?</summary><div>
+<ul>
+  <li><b>Danh sách kề:</b> bộ nhớ O(V + E), hợp với đồ thị thưa. <b>Ma trận kề:</b> bộ nhớ O(V<sup>2</sup>), kiểm tra hai đỉnh có cạnh không trong O(1).</li>
+  <li><b>BFS</b> dùng queue, cho đường đi ngắn nhất trên đồ thị không trọng số. <b>DFS</b> dùng stack hoặc đệ quy, dùng để phát hiện chu trình, tìm thành phần liên thông. Cả hai tốn O(V + E) với danh sách kề.</li>
+  <li><b>Dijkstra:</b> đường đi ngắn nhất với trọng số không âm, O((V + E) log V) khi dùng heap. Có trọng số âm thì dùng Bellman-Ford, O(V × E).</li>
+  <li><b>Topological sort:</b> chỉ có trên đồ thị có hướng không chu trình (DAG).</li>
+</ul>
+</div></details>
+<details><summary>Đệ quy tốn bộ nhớ thế nào? Memoization là gì?</summary><div>
+<p>Mỗi lời gọi chưa trả về chiếm một khung trên call stack, nên bộ nhớ là O(độ sâu): binary search đệ quy O(log n), duyệt cây O(h), Fibonacci đệ quy thường O(n) bộ nhớ nhưng O(2<sup>n</sup>) thời gian. Memoization lưu kết quả của các lời gọi đã tính để không tính lại, đưa Fibonacci về O(n) thời gian. Đệ quy nào cũng cần trường hợp gốc và mỗi lời gọi phải tiến gần hơn tới nó.</p>
+</div></details>
+<details><summary>Đọc độ phức tạp từ một đoạn code thế nào?</summary><div>
+<ul>
+  <li>Một vòng lặp chạy n lần: O(n). Hai vòng lồng nhau, mỗi vòng n lần: O(n<sup>2</sup>).</li>
+  <li>Biến lặp nhân đôi hoặc chia đôi mỗi bước (<code>i *= 2</code>): O(log n). Lồng trong một vòng n: O(n log n).</li>
+  <li>Hai vòng lặp nối tiếp nhau thì cộng, không nhân: O(n + m).</li>
+  <li>Đệ quy chia đôi rồi làm việc O(n) ở mỗi tầng (merge sort): O(n log n). Đệ quy hai nhánh không chia nhỏ (Fibonacci): O(2<sup>n</sup>).</li>
+  <li>Bỏ hằng số và số hạng nhỏ: O(2n + 5) là O(n).</li>
+</ul>
+</div></details>
+</article>
+
+<article class="topic" id="dsa-hash">
+<header><h3>Hash map và Set</h3><label class="done"><input type="checkbox" data-k="dsa-hash">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> cần biết "đã gặp giá trị này chưa", đếm tần suất, gom nhóm theo một khoá. Đổi O(n) bộ nhớ lấy tra cứu O(1).</p>
+<pre data-js>function twoSum(nums, target) {
+  const seen = new Map(); // value -&gt; index
+  for (let i = 0; i &lt; nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return [];
+}
+
+function countFreq(items) {
+  const freq = new Map();
+  for (const x of items) freq.set(x, (freq.get(x) || 0) + 1);
+  return freq;
+}</pre>
+<p>Thời gian O(n), bộ nhớ O(n).</p>
+<ul class="lc"><li><a data-lc="two-sum">1. Two Sum</a></li><li><a data-lc="valid-anagram">242. Valid Anagram</a></li><li><a data-lc="group-anagrams">49. Group Anagrams</a></li><li><a data-lc="longest-consecutive-sequence">128. Longest Consecutive Sequence</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-two-pointers">
+<header><h3>Two pointers</h3><label class="done"><input type="checkbox" data-k="dsa-two-pointers">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> mảng đã sắp xếp, tìm cặp hoặc bộ ba, so sánh hai đầu, dồn phần tử tại chỗ.</p>
+<pre data-js>function pairSumSorted(nums, target) {
+  let l = 0, r = nums.length - 1;
+  while (l &lt; r) {
+    const sum = nums[l] + nums[r];
+    if (sum === target) return [l, r];
+    if (sum &lt; target) l++;
+    else r--;
+  }
+  return [];
+}</pre>
+<p>Thời gian O(n), bộ nhớ O(1). Với 3Sum: sắp xếp, cố định một phần tử rồi chạy two pointers trên phần còn lại, tổng O(n<sup>2</sup>).</p>
+<ul class="lc"><li><a data-lc="valid-palindrome">125. Valid Palindrome</a></li><li><a data-lc="two-sum-ii-input-array-is-sorted">167. Two Sum II</a></li><li><a data-lc="container-with-most-water">11. Container With Most Water</a></li><li><a data-lc="3sum">15. 3Sum</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-window">
+<header><h3>Sliding window</h3><label class="done"><input type="checkbox" data-k="dsa-window">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> đoạn con hoặc chuỗi con <b>liên tiếp</b> dài nhất, ngắn nhất, thoả một điều kiện. Mở rộng biên phải, thu biên trái khi vi phạm.</p>
+<pre data-js>function longestUniqueSubstring(s) {
+  const last = new Map(); // char -&gt; last index seen
+  let best = 0, left = 0;
+  for (let right = 0; right &lt; s.length; right++) {
+    const c = s[right];
+    if (last.has(c) &amp;&amp; last.get(c) &gt;= left) left = last.get(c) + 1;
+    last.set(c, right);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}</pre>
+<p>Thời gian O(n): mỗi biên chỉ đi tới, không lùi.</p>
+<ul class="lc"><li><a data-lc="longest-substring-without-repeating-characters">3. Longest Substring Without Repeating Characters</a></li><li><a data-lc="minimum-size-subarray-sum">209. Minimum Size Subarray Sum</a></li><li><a data-lc="permutation-in-string">567. Permutation in String</a></li><li><a data-lc="minimum-window-substring">76. Minimum Window Substring (khó)</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-prefix">
+<header><h3>Prefix sum và Kadane</h3><label class="done"><input type="checkbox" data-k="dsa-prefix">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> tổng của đoạn con, đếm số đoạn con có tổng bằng k, mảng có số âm (lúc đó sliding window không dùng được).</p>
+<pre data-js>function subarraySumCount(nums, k) {
+  const count = new Map([[0, 1]]); // prefix sum -&gt; times seen
+  let sum = 0, result = 0;
+  for (const x of nums) {
+    sum += x;
+    result += count.get(sum - k) || 0;
+    count.set(sum, (count.get(sum) || 0) + 1);
+  }
+  return result;
+}
+
+// Kadane: largest sum of a contiguous subarray.
+function maxSubarray(nums) {
+  let best = nums[0], cur = nums[0];
+  for (let i = 1; i &lt; nums.length; i++) {
+    cur = Math.max(nums[i], cur + nums[i]);
+    best = Math.max(best, cur);
+  }
+  return best;
+}</pre>
+<ul class="lc"><li><a data-lc="maximum-subarray">53. Maximum Subarray</a></li><li><a data-lc="subarray-sum-equals-k">560. Subarray Sum Equals K</a></li><li><a data-lc="product-of-array-except-self">238. Product of Array Except Self</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-binary-search">
+<header><h3>Binary search</h3><label class="done"><input type="checkbox" data-k="dsa-binary-search">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> dữ liệu đã sắp xếp, hoặc đề hỏi "giá trị nhỏ nhất sao cho làm được" mà điều kiện đơn điệu (làm được với x thì làm được với mọi giá trị lớn hơn x). Trường hợp sau là binary search trên đáp án.</p>
+<pre data-js>// First index i with nums[i] &gt;= target (nums.length if none).
+function lowerBound(nums, target) {
+  let lo = 0, hi = nums.length;
+  while (lo &lt; hi) {
+    const mid = (lo + hi) &gt;&gt; 1;
+    if (nums[mid] &lt; target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Binary search on the answer: smallest speed that finishes within h hours.
+function minEatingSpeed(piles, h) {
+  let lo = 1, hi = 0;
+  for (const p of piles) hi = Math.max(hi, p);
+  while (lo &lt; hi) {
+    const mid = (lo + hi) &gt;&gt; 1;
+    let hours = 0;
+    for (const p of piles) hours += Math.ceil(p / mid);
+    if (hours &lt;= h) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}</pre>
+<p>Giữ một kiểu viết duy nhất (khoảng nửa mở <code>[lo, hi)</code> như trên) để không nhầm điều kiện dừng. O(log n) cho tìm kiếm; O(n log M) cho binary search trên đáp án với M là khoảng giá trị.</p>
+<ul class="lc"><li><a data-lc="binary-search">704. Binary Search</a></li><li><a data-lc="search-insert-position">35. Search Insert Position</a></li><li><a data-lc="search-in-rotated-sorted-array">33. Search in Rotated Sorted Array</a></li><li><a data-lc="koko-eating-bananas">875. Koko Eating Bananas</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-stack">
+<header><h3>Stack và monotonic stack</h3><label class="done"><input type="checkbox" data-k="dsa-stack">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> ghép cặp lồng nhau (ngoặc, thẻ), "phần tử lớn hơn kế tiếp", hoàn tác, tính biểu thức.</p>
+<pre data-js>function isValidBrackets(s) {
+  const pair = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  for (const c of s) {
+    if (c in pair) {
+      if (stack.pop() !== pair[c]) return false;
+    } else {
+      stack.push(c);
+    }
+  }
+  return stack.length === 0;
+}
+
+// Monotonic stack: days to wait for a warmer temperature.
+function dailyTemperatures(temps) {
+  const result = new Array(temps.length).fill(0);
+  const stack = []; // indices still waiting for a warmer day
+  for (let i = 0; i &lt; temps.length; i++) {
+    while (stack.length &amp;&amp; temps[stack[stack.length - 1]] &lt; temps[i]) {
+      const j = stack.pop();
+      result[j] = i - j;
+    }
+    stack.push(i);
+  }
+  return result;
+}</pre>
+<p>Mỗi chỉ số vào và ra stack đúng một lần nên tổng là O(n).</p>
+<ul class="lc"><li><a data-lc="valid-parentheses">20. Valid Parentheses</a></li><li><a data-lc="min-stack">155. Min Stack</a></li><li><a data-lc="daily-temperatures">739. Daily Temperatures</a></li><li><a data-lc="evaluate-reverse-polish-notation">150. Evaluate Reverse Polish Notation</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-linked-list">
+<header><h3>Linked list</h3><label class="done"><input type="checkbox" data-k="dsa-linked-list">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> đảo, gộp, tìm điểm giữa, phát hiện vòng. Hai kỹ thuật: con trỏ <code>prev/next</code> và con trỏ nhanh, chậm. Dùng nút giả (dummy) ở đầu khi nút đầu có thể bị thay.</p>
+<pre data-js>function reverseList(head) {
+  let prev = null;
+  while (head) {
+    const next = head.next;
+    head.next = prev;
+    prev = head;
+    head = next;
+  }
+  return prev;
+}
+
+function hasCycle(head) {
+  let slow = head, fast = head;
+  while (fast &amp;&amp; fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}</pre>
+<ul class="lc"><li><a data-lc="reverse-linked-list">206. Reverse Linked List</a></li><li><a data-lc="merge-two-sorted-lists">21. Merge Two Sorted Lists</a></li><li><a data-lc="linked-list-cycle">141. Linked List Cycle</a></li><li><a data-lc="remove-nth-node-from-end-of-list">19. Remove Nth Node From End of List</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-tree">
+<header><h3>Cây nhị phân: DFS và BFS</h3><label class="done"><input type="checkbox" data-k="dsa-tree">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> DFS (đệ quy) cho chiều cao, đường đi, kiểm tra tính chất của cây con. BFS cho duyệt theo tầng, khoảng cách ngắn nhất tính theo số cạnh.</p>
+<pre data-js>function maxDepth(root) {
+  if (!root) return 0;
+  return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}
+
+function levelOrder(root) {
+  const levels = [];
+  let queue = root ? [root] : [];
+  while (queue.length) {
+    const next = [];
+    levels.push(queue.map((node) =&gt; node.val));
+    for (const node of queue) {
+      if (node.left) next.push(node.left);
+      if (node.right) next.push(node.right);
+    }
+    queue = next;
+  }
+  return levels;
+}</pre>
+<p>Ba thứ tự DFS: preorder (gốc, trái, phải), inorder (trái, gốc, phải), postorder (trái, phải, gốc). Duyệt inorder một cây tìm kiếm nhị phân (BST) cho dãy tăng dần; đây là cách kiểm tra BST hợp lệ.</p>
+<ul class="lc"><li><a data-lc="maximum-depth-of-binary-tree">104. Maximum Depth of Binary Tree</a></li><li><a data-lc="invert-binary-tree">226. Invert Binary Tree</a></li><li><a data-lc="binary-tree-level-order-traversal">102. Level Order Traversal</a></li><li><a data-lc="validate-binary-search-tree">98. Validate BST</a></li><li><a data-lc="lowest-common-ancestor-of-a-binary-tree">236. Lowest Common Ancestor</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-graph">
+<header><h3>Đồ thị: duyệt lưới, BFS, topological sort, Union-Find</h3><label class="done"><input type="checkbox" data-k="dsa-graph">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> lưới ô vuông có vùng liên thông; quan hệ phụ thuộc (môn tiên quyết) thì topological sort; "hai phần tử có cùng nhóm không" thì Union-Find; đường đi ngắn nhất không trọng số thì BFS, có trọng số không âm thì Dijkstra với heap.</p>
+<pre data-js>function numIslands(grid) {
+  const m = grid.length, n = grid[0].length;
+  let count = 0;
+  for (let r = 0; r &lt; m; r++) {
+    for (let c = 0; c &lt; n; c++) {
+      if (grid[r][c] !== '1') continue;
+      count++;
+      const stack = [[r, c]];
+      grid[r][c] = '0'; // mark visited when pushed, not when popped
+      while (stack.length) {
+        const [y, x] = stack.pop();
+        for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const ny = y + dy, nx = x + dx;
+          if (ny &gt;= 0 &amp;&amp; ny &lt; m &amp;&amp; nx &gt;= 0 &amp;&amp; nx &lt; n &amp;&amp; grid[ny][nx] === '1') {
+            grid[ny][nx] = '0';
+            stack.push([ny, nx]);
+          }
+        }
+      }
+    }
+  }
+  return count;
+}
+
+// BFS: fewest edges from start to goal; adj is a Map of node -&gt; neighbours.
+function shortestPath(adj, start, goal) {
+  const dist = new Map([[start, 0]]);
+  const queue = [start];
+  for (let head = 0; head &lt; queue.length; head++) {
+    const u = queue[head];
+    if (u === goal) return dist.get(u);
+    for (const v of adj.get(u) || []) {
+      if (!dist.has(v)) {
+        dist.set(v, dist.get(u) + 1);
+        queue.push(v);
+      }
+    }
+  }
+  return -1;
+}
+
+// Kahn's algorithm: true when every course can be taken (no cycle).
+function canFinish(numCourses, prerequisites) {
+  const adj = Array.from({ length: numCourses }, () =&gt; []);
+  const indegree = new Array(numCourses).fill(0);
+  for (const [course, pre] of prerequisites) {
+    adj[pre].push(course);
+    indegree[course]++;
+  }
+  const queue = [];
+  for (let i = 0; i &lt; numCourses; i++) if (indegree[i] === 0) queue.push(i);
+  let done = 0;
+  for (let head = 0; head &lt; queue.length; head++) {
+    done++;
+    for (const v of adj[queue[head]]) if (--indegree[v] === 0) queue.push(v);
+  }
+  return done === numCourses;
+}
+
+function makeUnionFind(n) {
+  const parent = Array.from({ length: n }, (_, i) =&gt; i);
+  const find = (x) =&gt; {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]]; // path halving
+      x = parent[x];
+    }
+    return x;
+  };
+  const union = (a, b) =&gt; {
+    const ra = find(a), rb = find(b);
+    if (ra === rb) return false;
+    parent[ra] = rb;
+    return true;
+  };
+  return { find, union };
+}</pre>
+<p>Duyệt đồ thị tốn O(V + E). Lỗi hay gặp: quên đánh dấu đã thăm nên lặp vô hạn, hoặc đánh dấu lúc lấy ra thay vì lúc đẩy vào nên một nút bị đẩy nhiều lần.</p>
+<ul class="lc"><li><a data-lc="number-of-islands">200. Number of Islands</a></li><li><a data-lc="rotting-oranges">994. Rotting Oranges</a></li><li><a data-lc="course-schedule">207. Course Schedule</a></li><li><a data-lc="number-of-provinces">547. Number of Provinces</a></li><li><a data-lc="network-delay-time">743. Network Delay Time</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-heap">
+<header><h3>Heap (priority queue)</h3><label class="done"><input type="checkbox" data-k="dsa-heap">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> "k phần tử lớn nhất hoặc nhỏ nhất", luôn cần lấy phần tử nhỏ nhất trong khi dữ liệu còn thay đổi, gộp k dãy đã sắp xếp, Dijkstra.</p>
+<pre data-js>class MinHeap {
+  constructor(compare = (a, b) =&gt; a - b) {
+    this.items = [];
+    this.compare = compare;
+  }
+  get size() { return this.items.length; }
+  peek() { return this.items[0]; }
+  push(value) {
+    const a = this.items;
+    a.push(value);
+    let i = a.length - 1;
+    while (i &gt; 0) {
+      const p = (i - 1) &gt;&gt; 1;
+      if (this.compare(a[i], a[p]) &gt;= 0) break;
+      [a[i], a[p]] = [a[p], a[i]];
+      i = p;
+    }
+  }
+  pop() {
+    const a = this.items;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        let s = i;
+        const l = 2 * i + 1, r = l + 1;
+        if (l &lt; a.length &amp;&amp; this.compare(a[l], a[s]) &lt; 0) s = l;
+        if (r &lt; a.length &amp;&amp; this.compare(a[r], a[s]) &lt; 0) s = r;
+        if (s === i) break;
+        [a[i], a[s]] = [a[s], a[i]];
+        i = s;
+      }
+    }
+    return top;
+  }
+}
+
+// Keep a min-heap of size k: its top is the k-th largest.
+function kthLargest(nums, k) {
+  const heap = new MinHeap();
+  for (const x of nums) {
+    heap.push(x);
+    if (heap.size &gt; k) heap.pop();
+  }
+  return heap.peek();
+}</pre>
+<p><code>push</code> và <code>pop</code> là O(log n). Muốn max-heap thì truyền <code>(a, b) =&gt; b - a</code>. Nếu n nhỏ và chỉ hỏi một lần, sắp xếp rồi lấy phần tử thứ k là đủ và ít lỗi hơn.</p>
+<ul class="lc"><li><a data-lc="kth-largest-element-in-a-stream">703. Kth Largest in a Stream</a></li><li><a data-lc="kth-largest-element-in-an-array">215. Kth Largest in an Array</a></li><li><a data-lc="top-k-frequent-elements">347. Top K Frequent Elements</a></li><li><a data-lc="merge-k-sorted-lists">23. Merge k Sorted Lists (khó)</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-dp">
+<header><h3>Quy hoạch động (DP)</h3><label class="done"><input type="checkbox" data-k="dsa-dp">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> đếm số cách, tìm giá trị tối ưu (nhiều nhất, ít nhất), và bài toán lớn ghép được từ lời giải của bài toán con trùng lặp.</p>
+<p>Bốn bước: (1) định nghĩa <code>dp[i]</code> nghĩa là gì, (2) công thức chuyển, (3) giá trị gốc, (4) thứ tự tính. Viết được bước 1 bằng một câu thì phần còn lại thường tự ra.</p>
+<pre data-js>// dp over houses: either skip this house or rob it plus the best up to i-2.
+function rob(nums) {
+  let prev = 0, cur = 0;
+  for (const x of nums) [prev, cur] = [cur, Math.max(cur, prev + x)];
+  return cur;
+}
+
+// dp[a] = fewest coins that make amount a (each coin usable many times).
+function coinChange(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let a = 1; a &lt;= amount; a++) {
+    for (const c of coins) {
+      if (c &lt;= a) dp[a] = Math.min(dp[a], dp[a - c] + 1);
+    }
+  }
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+
+// dp[i][j] = LCS length of the first i chars of a and the first j chars of b.
+function longestCommonSubsequence(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () =&gt; new Array(b.length + 1).fill(0));
+  for (let i = 1; i &lt;= a.length; i++) {
+    for (let j = 1; j &lt;= b.length; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  return dp[a.length][b.length];
+}</pre>
+<ul class="lc"><li><a data-lc="climbing-stairs">70. Climbing Stairs</a></li><li><a data-lc="house-robber">198. House Robber</a></li><li><a data-lc="coin-change">322. Coin Change</a></li><li><a data-lc="longest-increasing-subsequence">300. Longest Increasing Subsequence</a></li><li><a data-lc="longest-common-subsequence">1143. Longest Common Subsequence</a></li><li><a data-lc="unique-paths">62. Unique Paths</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-greedy">
+<header><h3>Greedy và bài toán khoảng</h3><label class="done"><input type="checkbox" data-k="dsa-greedy">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> lịch họp, đoạn chồng nhau, chọn nhiều việc nhất. Gần như luôn bắt đầu bằng sắp xếp: theo điểm đầu để gộp, theo điểm cuối để chọn được nhiều khoảng không chồng nhau nhất.</p>
+<pre data-js>function mergeIntervals(intervals) {
+  const sorted = [...intervals].sort((a, b) =&gt; a[0] - b[0]);
+  const merged = [];
+  for (const [start, end] of sorted) {
+    const last = merged[merged.length - 1];
+    if (last &amp;&amp; start &lt;= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}</pre>
+<p>Greedy chỉ đúng khi lựa chọn tốt nhất tại từng bước không làm hỏng các bước sau. Nếu tìm được phản ví dụ, chuyển sang DP.</p>
+<ul class="lc"><li><a data-lc="best-time-to-buy-and-sell-stock">121. Best Time to Buy and Sell Stock</a></li><li><a data-lc="merge-intervals">56. Merge Intervals</a></li><li><a data-lc="non-overlapping-intervals">435. Non-overlapping Intervals</a></li><li><a data-lc="jump-game">55. Jump Game</a></li></ul>
+</article>
+
+<article class="topic" id="dsa-backtracking">
+<header><h3>Backtracking</h3><label class="done"><input type="checkbox" data-k="dsa-backtracking">Đã nắm</label></header>
+<p class="sign"><b>Dấu hiệu:</b> liệt kê <b>mọi</b> hoán vị, tập con, tổ hợp; n nhỏ (dưới khoảng 20). Khuôn chung: chọn, đệ quy, bỏ chọn.</p>
+<pre data-js>function permutations(nums) {
+  const result = [], current = [];
+  const used = new Array(nums.length).fill(false);
+  const walk = () =&gt; {
+    if (current.length === nums.length) {
+      result.push([...current]); // copy: current keeps changing
+      return;
+    }
+    for (let i = 0; i &lt; nums.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      current.push(nums[i]);
+      walk();
+      current.pop();
+      used[i] = false;
+    }
+  };
+  walk();
+  return result;
+}</pre>
+<ul class="lc"><li><a data-lc="subsets">78. Subsets</a></li><li><a data-lc="permutations">46. Permutations</a></li><li><a data-lc="combination-sum">39. Combination Sum</a></li><li><a data-lc="generate-parentheses">22. Generate Parentheses</a></li></ul>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="clean-code">
+<h2>Clean Code</h2>
+<p>Câu trắc nghiệm phần này thường đưa vài đoạn code và hỏi đoạn nào dễ bảo trì nhất, hoặc đoạn code vi phạm nguyên tắc nào. Học định nghĩa chưa đủ, cần nhận ra được vấn đề khi nhìn code.</p>
+
+<article class="topic" id="cc-basics">
+<header><h3>Đặt tên, hàm, điều kiện</h3><label class="done"><input type="checkbox" data-k="cc-basics">Đã nắm</label></header>
+<div class="table"><table>
+  <tr><th>Vấn đề</th><th>Khó đọc</th><th>Tốt hơn</th></tr>
+  <tr><td>Tên không nói lên ý nghĩa</td><td><code>const d = 7;</code></td><td><code>const daysUntilExpiry = 7;</code></td></tr>
+  <tr><td>Magic number</td><td><code>if (retries &gt; 3)</code></td><td><code>const MAX_RETRIES = 3;</code> rồi <code>if (retries &gt; MAX_RETRIES)</code></td></tr>
+  <tr><td>Phủ định kép</td><td><code>if (!user.isInactive)</code></td><td><code>if (user.isActive)</code></td></tr>
+  <tr><td>Tham số cờ boolean</td><td><code>send(order, true, false)</code></td><td>Tách thành hai hàm có tên rõ, hoặc truyền object <code>{ notify: true }</code></td></tr>
+  <tr><td>Hàm làm nhiều việc</td><td><code>validateAndSaveAndEmail()</code></td><td>Ba hàm, mỗi hàm một việc</td></tr>
+  <tr><td>Chú thích lặp lại code</td><td><code>i++; // increase i</code></td><td>Chỉ chú thích <b>lý do</b> mà code không tự nói được</td></tr>
+  <tr><td>So sánh thừa</td><td><code>if (isValid === true) return true; else return false;</code></td><td><code>return isValid;</code></td></tr>
+</table></div>
+<p>Quy ước tên trong JavaScript: biến và hàm dùng <code>camelCase</code>, class dùng <code>PascalCase</code>, hằng số dùng <code>UPPER_SNAKE_CASE</code>; biến boolean bắt đầu bằng <code>is</code>, <code>has</code>, <code>can</code>; hàm bắt đầu bằng động từ.</p>
+<details><summary>Guard clause là gì?</summary><div>
+<p>Kiểm tra các trường hợp không hợp lệ và thoát sớm ở đầu hàm, để phần xử lý chính không bị lồng sâu.</p>
+<pre>// Before: the main path is buried three levels deep.
+function pay(user, amount) {
+  if (user) {
+    if (user.isActive) {
+      if (amount &gt; 0) {
+        return charge(user, amount);
+      } else {
+        throw new Error('Invalid amount');
+      }
+    } else {
+      throw new Error('Inactive user');
+    }
+  } else {
+    throw new Error('Missing user');
+  }
+}
+
+// After: invalid cases leave early, the main path reads top to bottom.
+function pay(user, amount) {
+  if (!user) throw new Error('Missing user');
+  if (!user.isActive) throw new Error('Inactive user');
+  if (amount &lt;= 0) throw new Error('Invalid amount');
+  return charge(user, amount);
+}</pre>
+</div></details>
+<details><summary>DRY, KISS, YAGNI là gì?</summary><div>
+<ul>
+  <li><b>DRY (Don't Repeat Yourself):</b> mỗi quy tắc nghiệp vụ chỉ nằm ở một nơi. Cùng một đoạn kiểm tra dán ở ba chỗ thì khi đổi quy tắc sẽ sót một chỗ.</li>
+  <li><b>KISS (Keep It Simple):</b> chọn cách đơn giản nhất giải quyết được vấn đề.</li>
+  <li><b>YAGNI (You Aren't Gonna Need It):</b> không xây thứ chưa có yêu cầu "phòng khi sau này cần".</li>
+</ul>
+<p>DRY không có nghĩa là gộp mọi đoạn code trông giống nhau: hai đoạn giống nhau tình cờ nhưng thay đổi vì hai lý do khác nhau thì nên để riêng.</p>
+</div></details>
+<details><summary>Các "code smell" hay được hỏi?</summary><div>
+<ul>
+  <li><b>Duplicated code:</b> code lặp lại.</li>
+  <li><b>Long function / God class:</b> hàm quá dài, class biết và làm quá nhiều thứ.</li>
+  <li><b>Long parameter list:</b> quá nhiều tham số; gom thành một object.</li>
+  <li><b>Deep nesting:</b> lồng nhiều tầng <code>if</code>; dùng guard clause.</li>
+  <li><b>Magic number / magic string:</b> giá trị không tên rải rác trong code.</li>
+  <li><b>Dead code:</b> code không còn được gọi; xoá đi, Git vẫn giữ lịch sử.</li>
+  <li><b>Feature envy:</b> hàm của class này dùng dữ liệu của class khác nhiều hơn của chính nó.</li>
+  <li><b>Shotgun surgery:</b> một thay đổi nhỏ phải sửa ở rất nhiều file.</li>
+</ul>
+</div></details>
+</article>
+
+<article class="topic" id="cc-solid">
+<header><h3>Nhận ra vi phạm SOLID trong code</h3><label class="done"><input type="checkbox" data-k="cc-solid">Đã nắm</label></header>
+<div class="table"><table>
+  <tr><th>Dấu hiệu trong code</th><th>Nguyên tắc bị vi phạm</th><th>Hướng sửa</th></tr>
+  <tr><td>Một class vừa xử lý thanh toán, vừa gửi email, vừa xuất báo cáo</td><td>Single Responsibility</td><td>Tách thành các class riêng</td></tr>
+  <tr><td>Thêm một loại thanh toán phải sửa một <code>switch (type)</code> dài trong code đang chạy</td><td>Open/Closed</td><td>Mỗi loại là một class cùng interface; thêm loại mới là thêm class</td></tr>
+  <tr><td>Lớp con ghi đè method để ném "not supported" (<code>Penguin.fly()</code>)</td><td>Liskov Substitution</td><td>Thiết kế lại cây kế thừa; tách hành vi thành interface riêng</td></tr>
+  <tr><td>Class phải cài các method rỗng vì interface quá lớn (<code>Printer</code> buộc có <code>scan()</code>, <code>fax()</code>)</td><td>Interface Segregation</td><td>Chia thành các interface nhỏ</td></tr>
+  <tr><td>Service tự <code>new MySqlRepository()</code> bên trong, không test riêng được</td><td>Dependency Inversion</td><td>Phụ thuộc vào interface, truyền bản cài đặt từ ngoài vào</td></tr>
+</table></div>
+</article>
+
+<article class="topic" id="cc-errors-tests">
+<header><h3>Xử lý lỗi và unit test</h3><label class="done"><input type="checkbox" data-k="cc-errors-tests">Đã nắm</label></header>
+<details><summary>Xử lý lỗi thế nào là đúng?</summary><div>
+<ul>
+  <li>Không nuốt lỗi: <code>catch (e) {}</code> làm lỗi biến mất và hệ thống chạy tiếp với trạng thái sai.</li>
+  <li>Bắt lỗi ở nơi xử lý được nó; nếu không xử lý được thì ghi log kèm ngữ cảnh rồi ném tiếp.</li>
+  <li>Thất bại sớm: kiểm tra input ở đầu hàm, ném lỗi cụ thể với thông điệp nói rõ điều gì sai.</li>
+  <li>Không trả về <code>null</code> lặng lẽ để báo lỗi; nơi gọi sẽ quên kiểm tra.</li>
+  <li>Không lộ chi tiết nội bộ (stack trace, câu SQL) cho người dùng.</li>
+  <li>Dùng <code>finally</code> để giải phóng tài nguyên dù thành công hay lỗi.</li>
+</ul>
+</div></details>
+<details><summary>Unit test tốt trông thế nào? Mock và stub là gì?</summary><div>
+<p>Unit test kiểm tra một đơn vị nhỏ (một hàm, một class) tách khỏi phần còn lại. Test tốt chạy nhanh, độc lập với test khác, cho cùng kết quả mỗi lần chạy, và kiểm tra hành vi chứ không phải chi tiết cài đặt. Cấu trúc thường gặp là Arrange, Act, Assert: chuẩn bị dữ liệu, gọi hàm, kiểm tra kết quả.</p>
+<p><b>Stub</b> thay một phụ thuộc bằng bản trả về giá trị định sẵn. <b>Mock</b> còn kiểm tra phụ thuộc đó đã được gọi đúng cách hay chưa. Cả hai dùng để tách đơn vị đang test khỏi database, mạng, đồng hồ. Tháp kiểm thử: nhiều unit test, ít integration test hơn, ít end-to-end test nhất.</p>
+</div></details>
+<details><summary>Hàm thuần (pure function) là gì? Vì sao nên ưu tiên?</summary><div>
+<p>Hàm thuần cho cùng kết quả với cùng input và không có tác dụng phụ (không sửa biến ngoài, không sửa tham số, không gọi mạng). Dễ test, dễ suy luận, an toàn khi chạy đồng thời. Đẩy tác dụng phụ ra rìa hệ thống và giữ phần tính toán là hàm thuần.</p>
+</div></details>
+<details><summary>Refactoring là gì? Khi nào làm?</summary><div>
+<p>Đổi cấu trúc code mà không đổi hành vi. Làm từng bước nhỏ và có test bảo vệ trước khi bắt đầu. Không trộn refactoring với thay đổi hành vi trong cùng một commit, vì khi có lỗi sẽ không biết bước nào gây ra.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="oop">
+<h2>OOP</h2>
+
+<article class="topic" id="oop-pillars">
+<header><h3>Bốn tính chất và các câu hỏi quanh nó</h3><label class="done"><input type="checkbox" data-k="oop-pillars">Đã nắm</label></header>
+<details><summary>Bốn tính chất của OOP là gì? Cho ví dụ.</summary><div>
+<ul>
+  <li><b>Encapsulation (đóng gói):</b> giấu trạng thái bên trong, chỉ cho thay đổi qua method. Ví dụ: số dư ví là <code>#balance</code>, bên ngoài chỉ gọi được <code>deposit()</code> và <code>withdraw()</code>, nên không ai gán số dư âm được.</li>
+  <li><b>Abstraction (trừu tượng):</b> lộ ra "làm gì", giấu "làm thế nào". Ví dụ: <code>PaymentMethod.pay(amount)</code>; nơi gọi không cần biết bên trong gọi ngân hàng nào.</li>
+  <li><b>Inheritance (kế thừa):</b> lớp con dùng lại và mở rộng lớp cha (<code>class SavingsAccount extends Account</code>).</li>
+  <li><b>Polymorphism (đa hình):</b> cùng một lời gọi, mỗi kiểu đối tượng xử lý theo cách của nó.</li>
+</ul>
+<pre>interface PaymentMethod {
+  pay(amount: number): string;
+}
+class Wallet implements PaymentMethod {
+  pay(amount: number) { return `wallet ${amount}`; }
+}
+class Card implements PaymentMethod {
+  pay(amount: number) { return `card ${amount}`; }
+}
+// checkout does not know or care which method it receives.
+function checkout(method: PaymentMethod, amount: number) {
+  return method.pay(amount);
+}</pre>
+</div></details>
+<details><summary>Interface khác abstract class thế nào?</summary><div>
+<p>Interface chỉ mô tả hình dạng (method và thuộc tính phải có), không có code; một lớp implement được nhiều interface. Abstract class có thể chứa cả code dùng chung lẫn method trừu tượng; một lớp chỉ kế thừa được một lớp cha. Dùng interface để định nghĩa hợp đồng giữa các phần; dùng abstract class khi các lớp con thật sự chia sẻ phần cài đặt.</p>
+<p>Trong TypeScript, interface biến mất sau khi biên dịch, còn abstract class vẫn là một class lúc chạy.</p>
+</div></details>
+<details><summary>Overloading khác overriding thế nào?</summary><div>
+<p><b>Overriding:</b> lớp con định nghĩa lại method của lớp cha, cùng tên và cùng tham số; quyết định lúc chạy. <b>Overloading:</b> nhiều method cùng tên, khác tham số; quyết định lúc biên dịch. JavaScript không có overloading thật (định nghĩa sau đè định nghĩa trước); TypeScript chỉ cho khai báo nhiều chữ ký trên một phần cài đặt.</p>
+</div></details>
+<details><summary>Vì sao nói "ưu tiên composition hơn inheritance"?</summary><div>
+<p>Kế thừa buộc lớp con vào chi tiết của lớp cha: sửa lớp cha có thể làm hỏng mọi lớp con, và cây kế thừa sâu khó đổi. Composition ghép đối tượng từ các phần nhỏ được truyền vào, nên thay một phần mà không đụng phần khác và dễ test hơn. Chỉ kế thừa khi quan hệ đúng là "là một" (is-a) và lớp con thay được lớp cha ở mọi chỗ.</p>
+</div></details>
+<details><summary>JavaScript có class thật không? Prototype là gì?</summary><div>
+<p><code>class</code> trong JavaScript là cú pháp gọn cho cơ chế prototype. Mỗi object có một liên kết tới prototype của nó; khi đọc một thuộc tính không có trên object, engine tìm ngược lên chuỗi prototype cho tới <code>null</code>. Method khai báo trong class nằm trên <code>ClassName.prototype</code>, nên mọi instance dùng chung một bản. Trường bắt đầu bằng <code>#</code> là private thật, lúc chạy cũng không truy cập được từ ngoài.</p>
+</div></details>
+</article>
+
+<article class="topic" id="oop-solid">
+<header><h3>SOLID và design pattern hay gặp</h3><label class="done"><input type="checkbox" data-k="oop-solid">Đã nắm</label></header>
+<details><summary>SOLID là gì? Mỗi chữ một câu.</summary><div>
+<ul>
+  <li><b>S, Single Responsibility:</b> mỗi lớp chỉ có một lý do để thay đổi.</li>
+  <li><b>O, Open/Closed:</b> thêm hành vi mới bằng cách thêm code, không phải sửa code đang chạy đúng.</li>
+  <li><b>L, Liskov Substitution:</b> thay lớp cha bằng lớp con mà chương trình vẫn đúng.</li>
+  <li><b>I, Interface Segregation:</b> nhiều interface nhỏ thay vì một interface lớn mà nơi dùng chỉ cần một phần.</li>
+  <li><b>D, Dependency Inversion:</b> phần nghiệp vụ phụ thuộc vào interface, không phụ thuộc vào chi tiết như database hay thư viện HTTP.</li>
+</ul>
+<p>Ví dụ từ dự án của bạn: usecase gọi qua một repository, nên test thay được database thật bằng bản giả. Đó là chữ D.</p>
+</div></details>
+<details><summary>Kể vài design pattern và nơi bạn đã gặp.</summary><div>
+<div class="table"><table>
+  <tr><th>Pattern</th><th>Ý chính</th><th>Nơi gặp</th></tr>
+  <tr><td>Singleton</td><td>Cả ứng dụng dùng một instance</td><td>Connection pool tới database</td></tr>
+  <tr><td>Factory</td><td>Một hàm quyết định tạo đối tượng nào</td><td>Chọn nhà cung cấp AI theo biến môi trường</td></tr>
+  <tr><td>Strategy</td><td>Đổi thuật toán bằng cách đổi đối tượng truyền vào</td><td>Nhiều phương thức thanh toán sau một interface</td></tr>
+  <tr><td>Observer</td><td>Đăng ký để được báo khi có thay đổi</td><td>Event listener, <code>useEffect</code>, pub/sub</td></tr>
+  <tr><td>Repository</td><td>Gom truy vấn dữ liệu sau một interface</td><td>Lớp repository giữa usecase và database</td></tr>
+  <tr><td>Adapter</td><td>Bọc một API lạ thành interface mình cần</td><td>Bọc SDK bên thứ ba</td></tr>
+</table></div>
+</div></details>
+<details><summary>Coupling, cohesion và dependency injection là gì?</summary><div>
+<p><b>Coupling</b> là mức phụ thuộc giữa các module; càng thấp thì sửa một chỗ càng ít ảnh hưởng chỗ khác. <b>Cohesion</b> là mức liên quan của những thứ nằm chung một module; càng cao càng tốt. <b>Dependency injection</b> là truyền phụ thuộc từ ngoài vào (qua tham số hoặc constructor) thay vì tự tạo bên trong, nhờ đó giảm coupling và thay được bản giả khi test.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="database">
+<h2>Database và SQL</h2>
+
+<article class="topic" id="db-sql">
+<header><h3>Bảy câu truy vấn nên tự viết được</h3><label class="done"><input type="checkbox" data-k="db-sql">Đã nắm</label></header>
+<p>Dữ liệu mẫu của một ví điện tử. Tự viết từng câu trước khi mở đáp án; mọi đáp án đã chạy thử trên dữ liệu này.</p>
+<pre data-sql-setup>CREATE TABLE users (id INT PRIMARY KEY, name TEXT, city TEXT);
+CREATE TABLE transactions (
+  id INT PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  amount INT,
+  status TEXT,        -- 'success' or 'failed'
+  created_at DATE
+);
+INSERT INTO users VALUES
+  (1, 'An', 'HCM'), (2, 'Binh', 'Ha Noi'), (3, 'Chi', 'HCM'), (4, 'Dung', 'Da Nang');
+INSERT INTO transactions VALUES
+  (1, 1, 200000, 'success', '2026-12-01'),
+  (2, 1, 350000, 'success', '2026-12-02'),
+  (3, 1, 100000, 'failed',  '2026-12-02'),
+  (4, 2, 500000, 'success', '2026-12-01'),
+  (5, 2, 500000, 'success', '2026-12-01'),
+  (6, 3, 150000, 'success', '2026-12-03'),
+  (7, 3,  80000, 'failed',  '2026-12-04'),
+  (8, 2,  90000, 'failed',  '2026-12-05');</pre>
+
+<details><summary>1. Tổng tiền giao dịch thành công của từng người, chỉ lấy người có tổng trên 500.000, xếp giảm dần.</summary><div>
+<pre data-sql>SELECT u.name, SUM(t.amount) AS total
+FROM users u
+JOIN transactions t ON t.user_id = u.id
+WHERE t.status = 'success'
+GROUP BY u.id, u.name
+HAVING SUM(t.amount) &gt; 500000
+ORDER BY total DESC;</pre>
+<p>Kết quả: Binh 1.000.000; An 550.000. <code>WHERE</code> lọc từng dòng trước khi gom nhóm, <code>HAVING</code> lọc nhóm sau khi gom.</p>
+</div></details>
+<details><summary>2. Những người chưa có giao dịch nào.</summary><div>
+<pre data-sql>SELECT u.name
+FROM users u
+LEFT JOIN transactions t ON t.user_id = u.id
+WHERE t.id IS NULL;</pre>
+<p>Kết quả: Dung. Cách khác: <code>WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE t.user_id = u.id)</code>. Tránh <code>NOT IN</code> với cột có thể NULL: chỉ cần một giá trị NULL là kết quả rỗng.</p>
+</div></details>
+<details><summary>3. Giao dịch thành công lớn nhất của mỗi người.</summary><div>
+<pre data-sql>SELECT user_id, id, amount
+FROM (
+  SELECT t.*,
+         ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount DESC, id) AS rn
+  FROM transactions t
+  WHERE status = 'success'
+) ranked
+WHERE rn = 1;</pre>
+<p>Kết quả: người 1 giao dịch 2 (350.000); người 2 giao dịch 4 (500.000); người 3 giao dịch 6 (150.000). <code>ROW_NUMBER</code> luôn cho mỗi dòng một số khác nhau; <code>RANK</code> cho các dòng bằng nhau cùng hạng và bỏ cách hạng kế; <code>DENSE_RANK</code> không bỏ cách.</p>
+</div></details>
+<details><summary>4. Số tiền lớn thứ hai trong toàn bảng (không tính trùng).</summary><div>
+<pre data-sql>SELECT DISTINCT amount
+FROM transactions
+ORDER BY amount DESC
+LIMIT 1 OFFSET 1;</pre>
+<p>Kết quả: 350.000. Cách không dùng <code>LIMIT</code>: <code>SELECT MAX(amount) FROM transactions WHERE amount &lt; (SELECT MAX(amount) FROM transactions)</code>.</p>
+</div></details>
+<details><summary>5. Tổng luỹ kế các giao dịch thành công của người số 1 theo thời gian.</summary><div>
+<pre data-sql>SELECT id, created_at, amount,
+       SUM(amount) OVER (ORDER BY created_at, id) AS running_total
+FROM transactions
+WHERE user_id = 1 AND status = 'success';</pre>
+<p>Kết quả: 200.000 rồi 550.000.</p>
+</div></details>
+<details><summary>6. Tỉ lệ giao dịch thành công theo thành phố.</summary><div>
+<pre data-sql>SELECT u.city,
+       ROUND(AVG(CASE WHEN t.status = 'success' THEN 1.0 ELSE 0 END), 2) AS success_rate
+FROM users u
+JOIN transactions t ON t.user_id = u.id
+GROUP BY u.city
+ORDER BY u.city;</pre>
+<p>Kết quả: HCM 0,60; Ha Noi 0,67. Da Nang không xuất hiện vì <code>JOIN</code> bỏ người không có giao dịch. <code>CASE</code> bên trong hàm gộp là cách đếm có điều kiện.</p>
+</div></details>
+<details><summary>7. Tìm giao dịch nghi bị trùng: cùng người, cùng số tiền, cùng ngày, xuất hiện từ hai lần.</summary><div>
+<pre data-sql>SELECT user_id, amount, created_at, COUNT(*) AS times
+FROM transactions
+GROUP BY user_id, amount, created_at
+HAVING COUNT(*) &gt; 1;</pre>
+<p>Kết quả: người 2, 500.000, ngày 2026-12-01, 2 lần.</p>
+</div></details>
+<p><b>Thứ tự thực thi logic:</b> <code>FROM</code> và <code>JOIN</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>, <code>SELECT</code> (gồm hàm cửa sổ), <code>DISTINCT</code>, <code>ORDER BY</code>, <code>LIMIT</code>. Vì vậy alias đặt trong <code>SELECT</code> không dùng được trong <code>WHERE</code>.</p>
+<div class="table"><table>
+  <tr><th>JOIN</th><th>Giữ lại</th></tr>
+  <tr><td><code>INNER JOIN</code></td><td>Chỉ các dòng khớp ở cả hai bảng</td></tr>
+  <tr><td><code>LEFT JOIN</code></td><td>Mọi dòng bảng trái; bên phải không khớp thì NULL</td></tr>
+  <tr><td><code>RIGHT JOIN</code></td><td>Mọi dòng bảng phải</td></tr>
+  <tr><td><code>FULL JOIN</code></td><td>Mọi dòng của cả hai bảng</td></tr>
+  <tr><td><code>CROSS JOIN</code></td><td>Mọi cặp dòng (tích Descartes)</td></tr>
+</table></div>
+<p><b>NULL:</b> <code>x = NULL</code> không bao giờ đúng, phải viết <code>x IS NULL</code>. <code>COUNT(*)</code> đếm mọi dòng, <code>COUNT(cột)</code> bỏ qua NULL.</p>
+</article>
+
+<article class="topic" id="db-index">
+<header><h3>Index</h3><label class="done"><input type="checkbox" data-k="db-index">Đã nắm</label></header>
+<details><summary>Index là gì, được gì và mất gì?</summary><div>
+<p>Index là một cấu trúc phụ (thường là B-tree) giữ giá trị cột theo thứ tự kèm con trỏ tới dòng, để tìm trong O(log n) thay vì quét cả bảng. Đổi lại: tốn chỗ lưu, và mỗi lần <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> phải cập nhật thêm index nên ghi chậm hơn.</p>
+</div></details>
+<details><summary>Khi nào index không được dùng?</summary><div>
+<ul>
+  <li>Bọc cột trong hàm: <code>WHERE LOWER(email) = ...</code> (trừ khi tạo index trên biểu thức đó).</li>
+  <li><code>LIKE '%abc'</code> với ký tự đại diện ở đầu.</li>
+  <li>Điều kiện lọc ra phần lớn bảng: quét tuần tự rẻ hơn.</li>
+  <li>Index nhiều cột <code>(a, b)</code> mà chỉ lọc theo <code>b</code>: index chỉ dùng được theo tiền tố bên trái.</li>
+</ul>
+<p>Kiểm tra bằng <code>EXPLAIN</code> (thêm <code>ANALYZE</code> để chạy thật): xem database chọn quét index hay quét tuần tự.</p>
+</div></details>
+<details><summary>Primary key, unique key, foreign key khác nhau thế nào?</summary><div>
+<p><b>Primary key:</b> định danh dòng, duy nhất và không NULL, mỗi bảng một cái. <b>Unique:</b> duy nhất nhưng không phải định danh chính, một bảng có thể có nhiều. <b>Foreign key:</b> giá trị phải tồn tại ở bảng được tham chiếu, giữ toàn vẹn tham chiếu. Ràng buộc đặt ở database chặn được cả những đường ghi mà code ứng dụng bỏ sót.</p>
+</div></details>
+</article>
+
+<article class="topic" id="db-transaction">
+<header><h3>Transaction, ACID, isolation, khoá</h3><label class="done"><input type="checkbox" data-k="db-transaction">Đã nắm</label></header>
+<details><summary>Transaction và ACID là gì?</summary><div>
+<p>Transaction là một nhóm lệnh được coi như một đơn vị: hoặc tất cả thành công, hoặc không lệnh nào có hiệu lực.</p>
+<ul>
+  <li><b>Atomicity:</b> tất cả hoặc không gì cả. Chuyển tiền: trừ bên gửi và cộng bên nhận phải cùng thành công.</li>
+  <li><b>Consistency:</b> trước và sau transaction, mọi ràng buộc đều thoả.</li>
+  <li><b>Isolation:</b> các transaction chạy đồng thời không làm hỏng kết quả của nhau.</li>
+  <li><b>Durability:</b> đã commit thì không mất, kể cả khi máy sập ngay sau đó.</li>
+</ul>
+</div></details>
+<details><summary>Các mức isolation và hiện tượng mà mỗi mức chặn?</summary><div>
+<div class="table"><table>
+  <tr><th>Mức</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom read</th></tr>
+  <tr><td>Read Uncommitted</td><td>Có thể</td><td>Có thể</td><td>Có thể</td></tr>
+  <tr><td>Read Committed</td><td>Chặn</td><td>Có thể</td><td>Có thể</td></tr>
+  <tr><td>Repeatable Read</td><td>Chặn</td><td>Chặn</td><td>Có thể (theo chuẩn SQL)</td></tr>
+  <tr><td>Serializable</td><td>Chặn</td><td>Chặn</td><td>Chặn</td></tr>
+</table></div>
+<p><b>Dirty read:</b> đọc dữ liệu chưa commit của transaction khác. <b>Non-repeatable read:</b> đọc cùng một dòng hai lần ra hai giá trị. <b>Phantom read:</b> chạy cùng một truy vấn hai lần ra số dòng khác nhau. PostgreSQL mặc định Read Committed; MySQL InnoDB mặc định Repeatable Read.</p>
+</div></details>
+<details><summary>Hai request cùng trừ tiền một ví. Làm sao để số dư không âm?</summary><div>
+<p>Lỗi nằm ở chuỗi "đọc số dư, kiểm tra trong code, rồi ghi": hai request cùng đọc 100, cùng thấy đủ, cùng trừ 80. Các cách sửa:</p>
+<ul>
+  <li><b>Cập nhật có điều kiện trong một câu lệnh:</b> <code>UPDATE wallets SET balance = balance - 80 WHERE id = 1 AND balance &gt;= 80</code>, rồi kiểm tra số dòng bị ảnh hưởng. Đơn giản và đủ cho đa số trường hợp.</li>
+  <li><b>Khoá bi quan:</b> <code>SELECT ... FOR UPDATE</code> trong transaction; request thứ hai phải chờ.</li>
+  <li><b>Khoá lạc quan:</b> thêm cột <code>version</code>; <code>UPDATE ... WHERE version = 5</code>; không dòng nào đổi thì đọc lại và thử lại.</li>
+  <li><b>Ràng buộc:</b> <code>CHECK (balance &gt;= 0)</code> làm lưới chặn cuối cùng.</li>
+</ul>
+</div></details>
+<details><summary>Deadlock trong database xảy ra khi nào? Tránh thế nào?</summary><div>
+<p>Transaction A giữ khoá dòng 1 và chờ dòng 2, trong khi B giữ dòng 2 và chờ dòng 1. Database phát hiện và huỷ một bên. Cách tránh: luôn khoá theo cùng một thứ tự (ví dụ theo id tăng dần), giữ transaction ngắn, và thử lại khi bị huỷ.</p>
+</div></details>
+</article>
+
+<article class="topic" id="db-design">
+<header><h3>Thiết kế và các câu hỏi khác</h3><label class="done"><input type="checkbox" data-k="db-design">Đã nắm</label></header>
+<details><summary>Chuẩn hoá là gì? 1NF, 2NF, 3NF?</summary><div>
+<ul>
+  <li><b>1NF:</b> mỗi ô một giá trị, không có danh sách trong một ô.</li>
+  <li><b>2NF:</b> đạt 1NF và mọi cột không khoá phụ thuộc vào toàn bộ khoá chính (không chỉ một phần của khoá ghép).</li>
+  <li><b>3NF:</b> đạt 2NF và cột không khoá không phụ thuộc vào cột không khoá khác (ví dụ không lưu tên thành phố cạnh mã thành phố trong bảng người dùng).</li>
+</ul>
+<p>Mục đích là mỗi sự thật chỉ lưu ở một nơi, nên không thể sửa chỗ này mà quên chỗ kia. Phi chuẩn hoá có chủ đích (lưu sẵn tổng, nhân bản cột) là để đọc nhanh hơn, đổi lấy công giữ đồng bộ.</p>
+</div></details>
+<details><summary>Vấn đề N+1 query là gì?</summary><div>
+<p>Lấy danh sách N dòng bằng một truy vấn, rồi với mỗi dòng lại chạy thêm một truy vấn lấy dữ liệu liên quan: tổng cộng N + 1 lần đi về database. Sửa bằng <code>JOIN</code>, hoặc gom id rồi lấy một lần với <code>WHERE id IN (...)</code>.</p>
+</div></details>
+<details><summary>SQL và NoSQL: chọn khi nào?</summary><div>
+<p>Database quan hệ khi dữ liệu có quan hệ rõ, cần transaction và ràng buộc (tiền, đơn hàng). NoSQL khi cấu trúc linh hoạt, cần ghi rất nhiều hoặc mở rộng ngang dễ, và chấp nhận nhất quán yếu hơn: key-value (Redis) cho cache và session, document (MongoDB) cho dữ liệu dạng tài liệu, wide-column cho log và chuỗi thời gian.</p>
+</div></details>
+<details><summary>DELETE, TRUNCATE, DROP khác nhau thế nào?</summary><div>
+<p><code>DELETE</code> xoá từng dòng theo điều kiện, chạy trigger. <code>TRUNCATE</code> xoá sạch mọi dòng rất nhanh, không theo điều kiện. <code>DROP</code> xoá luôn cả bảng và cấu trúc của nó.</p>
+</div></details>
+<details><summary>SQL injection là gì và chặn thế nào?</summary><div>
+<p>Ghép chuỗi input của người dùng vào câu SQL khiến input được chạy như lệnh. Chặn bằng truy vấn có tham số (prepared statement): input luôn được coi là dữ liệu. ORM và query builder làm việc này sẵn, miễn là không tự ghép chuỗi SQL thô.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="http">
+<h2>HTTP, REST, bảo mật web</h2>
+
+<article class="topic" id="http-basics">
+<header><h3>HTTP và REST</h3><label class="done"><input type="checkbox" data-k="http-basics">Đã nắm</label></header>
+<div class="table"><table>
+  <tr><th>Method</th><th>Dùng để</th><th>Safe</th><th>Idempotent</th></tr>
+  <tr><td>GET</td><td>Đọc</td><td>Có</td><td>Có</td></tr>
+  <tr><td>POST</td><td>Tạo mới, hành động</td><td>Không</td><td>Không</td></tr>
+  <tr><td>PUT</td><td>Thay toàn bộ tài nguyên</td><td>Không</td><td>Có</td></tr>
+  <tr><td>PATCH</td><td>Sửa một phần</td><td>Không</td><td>Không bảo đảm</td></tr>
+  <tr><td>DELETE</td><td>Xoá</td><td>Không</td><td>Có</td></tr>
+</table></div>
+<p><b>Safe:</b> không đổi trạng thái server. <b>Idempotent:</b> gọi một lần hay nhiều lần thì trạng thái cuối như nhau.</p>
+<div class="table"><table>
+  <tr><th>Mã</th><th>Nghĩa</th><th>Mã</th><th>Nghĩa</th></tr>
+  <tr><td>200</td><td>Thành công</td><td>401</td><td>Chưa xác thực (chưa đăng nhập)</td></tr>
+  <tr><td>201</td><td>Đã tạo</td><td>403</td><td>Đã đăng nhập nhưng không có quyền</td></tr>
+  <tr><td>204</td><td>Thành công, không có nội dung</td><td>404</td><td>Không tìm thấy</td></tr>
+  <tr><td>301 / 302</td><td>Chuyển hướng vĩnh viễn / tạm thời</td><td>409</td><td>Xung đột với trạng thái hiện tại</td></tr>
+  <tr><td>304</td><td>Chưa đổi, dùng bản cache</td><td>422</td><td>Dữ liệu đúng cú pháp nhưng không hợp lệ</td></tr>
+  <tr><td>400</td><td>Request sai</td><td>429</td><td>Quá nhiều request</td></tr>
+  <tr><td>500</td><td>Lỗi server</td><td>502 / 503 / 504</td><td>Gateway lỗi / quá tải / hết thời gian chờ</td></tr>
+</table></div>
+<details><summary>PUT khác PATCH thế nào? Tạo thành công trả 200 hay 201?</summary><div>
+<p><code>PUT</code> thay <b>toàn bộ</b> tài nguyên bằng dữ liệu gửi lên (trường không gửi coi như bị bỏ), nên gọi lại nhiều lần vẫn ra cùng kết quả. <code>PATCH</code> chỉ sửa các trường được gửi; có idempotent hay không tuỳ nội dung (đặt <code>name = 'An'</code> thì có, "tăng số dư thêm 10" thì không).</p>
+<p>Tạo tài nguyên thành công trả <b>201 Created</b>, kèm header <code>Location</code> trỏ tới tài nguyên mới. Xoá thành công mà không có gì để trả thì <b>204 No Content</b>. Tạo trùng (email đã tồn tại) là <b>409 Conflict</b>.</p>
+</div></details>
+<details><summary>Path parameter khác query parameter thế nào? Header nào cần nhớ?</summary><div>
+<p><b>Path parameter</b> định danh một tài nguyên: <code>/users/42</code>. <b>Query parameter</b> lọc, sắp xếp, phân trang một danh sách: <code>/users/42/transactions?status=success&amp;page=2</code>.</p>
+<p>Header hay hỏi: <code>Content-Type</code> (định dạng của thân request hoặc response đang gửi), <code>Accept</code> (định dạng client muốn nhận), <code>Authorization</code> (thông tin xác thực, ví dụ <code>Bearer &lt;token&gt;</code>), <code>Cache-Control</code>, <code>Location</code>.</p>
+</div></details>
+<details><summary>REST "stateless" nghĩa là gì? Vậy có được dùng database không?</summary><div>
+<p>Stateless nghĩa là server không giữ ngữ cảnh của client giữa các request; mỗi request tự mang đủ thông tin để xử lý (ví dụ token xác thực). Nó không cấm lưu dữ liệu: tài nguyên vẫn nằm trong database. Nhờ stateless, request nào cũng có thể tới server nào, nên mở rộng ngang dễ.</p>
+</div></details>
+<details><summary>REST API là gì? Thiết kế thế nào là tốt?</summary><div>
+<p>REST coi mọi thứ là tài nguyên có URL, thao tác bằng method HTTP, và server không giữ trạng thái giữa các request. Thực hành tốt: URL là danh từ số nhiều (<code>/users/42/transactions</code>), method thể hiện hành động, mã trạng thái đúng nghĩa, lỗi trả về theo một cấu trúc thống nhất, có phân trang và lọc cho danh sách, có phiên bản (<code>/v1</code>) khi API công khai.</p>
+</div></details>
+<details><summary>Điều gì xảy ra khi gõ một URL và nhấn Enter?</summary><div>
+<ol>
+  <li>Trình duyệt phân tích URL, kiểm tra cache.</li>
+  <li>DNS đổi tên miền thành địa chỉ IP.</li>
+  <li>Mở kết nối TCP (bắt tay ba bước), rồi bắt tay TLS nếu là HTTPS.</li>
+  <li>Gửi HTTP request; có thể đi qua CDN, load balancer, reverse proxy trước khi tới ứng dụng.</li>
+  <li>Server xử lý (gọi database, cache) và trả response.</li>
+  <li>Trình duyệt phân tích HTML thành DOM, CSS thành CSSOM, tải và chạy JavaScript, tính layout rồi vẽ.</li>
+</ol>
+</div></details>
+<details><summary>Idempotency trong thanh toán: vì sao cần và làm thế nào?</summary><div>
+<p>Mạng chập chờn khiến client không biết request trừ tiền đã tới server chưa, nên gửi lại. Nếu server xử lý cả hai, người dùng bị trừ hai lần. Cách làm: client sinh một khoá duy nhất cho mỗi thao tác và gửi kèm (thường trong header <code>Idempotency-Key</code>). Server lưu khoá cùng kết quả, có ràng buộc unique trên khoá; request lặp lại với cùng khoá thì trả kết quả đã lưu, không xử lý lần nữa.</p>
+</div></details>
+<details><summary>Phân trang offset và cursor khác nhau thế nào?</summary><div>
+<p><b>Offset</b> (<code>LIMIT 20 OFFSET 40</code>): đơn giản, nhảy được tới trang bất kỳ, nhưng chậm dần khi offset lớn và bị lệch khi dữ liệu thay đổi giữa hai lần gọi. <b>Cursor</b> (<code>WHERE id &lt; :last_id ORDER BY id DESC LIMIT 20</code>): nhanh đều nhờ index và ổn định khi có dòng mới, nhưng chỉ đi tới và lui tuần tự. Lịch sử giao dịch và feed nên dùng cursor.</p>
+</div></details>
+<details><summary>HTTP cache hoạt động thế nào?</summary><div>
+<p><code>Cache-Control: max-age=...</code> cho trình duyệt dùng lại bản đã lưu mà không hỏi server. Hết hạn thì trình duyệt hỏi lại kèm <code>If-None-Match</code> (giá trị <code>ETag</code>); nội dung chưa đổi thì server trả 304 không kèm thân. File tĩnh có hash trong tên thì cache rất lâu; HTML thì <code>no-cache</code> để luôn hỏi lại.</p>
+</div></details>
+</article>
+
+<article class="topic" id="http-security">
+<header><h3>Xác thực và bảo mật web</h3><label class="done"><input type="checkbox" data-k="http-security">Đã nắm</label></header>
+<details><summary>Session cookie và JWT khác nhau thế nào?</summary><div>
+<p><b>Session:</b> server lưu trạng thái đăng nhập, trình duyệt chỉ giữ một id ngẫu nhiên trong cookie. Thu hồi dễ (xoá session), nhưng mỗi request phải tra cứu. <b>JWT:</b> token tự chứa thông tin và chữ ký, server kiểm tra chữ ký mà không cần tra cứu, hợp với nhiều dịch vụ; khó thu hồi trước hạn, nên thường để hạn ngắn và kèm refresh token.</p>
+<p>Cookie nên có <code>HttpOnly</code> (JavaScript không đọc được, giảm hại của XSS), <code>Secure</code> (chỉ gửi qua HTTPS) và <code>SameSite</code> (giảm CSRF).</p>
+</div></details>
+<details><summary>Authentication khác authorization thế nào?</summary><div>
+<p>Authentication trả lời "bạn là ai" (đăng nhập); thất bại là 401. Authorization trả lời "bạn được làm gì" (phân quyền); thất bại là 403. Phân quyền phải kiểm tra ở server; ẩn nút ở giao diện chỉ là tiện cho người dùng.</p>
+</div></details>
+<details><summary>CORS là gì? Vì sao có preflight?</summary><div>
+<p>Trình duyệt mặc định chặn JavaScript của trang ở origin A đọc response từ origin B (same-origin policy). CORS là cách server B khai báo origin nào được phép, qua header <code>Access-Control-Allow-Origin</code>. Với request "không đơn giản" (method khác GET/POST/HEAD, có header tuỳ chỉnh hoặc <code>Content-Type: application/json</code>), trình duyệt gửi trước một request <code>OPTIONS</code> để hỏi. CORS do trình duyệt thực thi: gọi từ server hoặc <code>curl</code> thì không bị chặn.</p>
+</div></details>
+<details><summary>XSS và CSRF là gì, chặn thế nào?</summary><div>
+<p><b>XSS:</b> kẻ tấn công chèn được script chạy trong trang của bạn, từ đó đọc dữ liệu hoặc gửi request thay người dùng. Chặn: escape mọi dữ liệu khi đưa vào HTML (React làm sẵn, trừ <code>dangerouslySetInnerHTML</code>), Content Security Policy, cookie <code>HttpOnly</code>.</p>
+<p><b>CSRF:</b> trang lạ khiến trình duyệt của người đang đăng nhập gửi request tới trang của bạn, cookie tự đi kèm. Chặn: cookie <code>SameSite</code>, CSRF token, không dùng GET cho thao tác ghi.</p>
+</div></details>
+<details><summary>Lưu mật khẩu thế nào cho đúng?</summary><div>
+<p>Không lưu mật khẩu gốc và không dùng hàm băm nhanh như MD5 hay SHA-256 trần. Dùng hàm băm chậm có salt riêng cho từng người: bcrypt, scrypt hoặc Argon2. Khi đăng nhập, băm mật khẩu nhập vào với cùng salt rồi so sánh.</p>
+</div></details>
+<details><summary>HTTPS bảo vệ điều gì?</summary><div>
+<p>TLS cho ba thứ: mã hoá (người ở giữa không đọc được), toàn vẹn (không sửa được dữ liệu trên đường), và xác thực server (chứng chỉ do một CA tin cậy ký chứng minh đúng tên miền). Bắt tay dùng mã hoá bất đối xứng để thống nhất một khoá đối xứng, rồi dữ liệu được mã hoá bằng khoá đối xứng vì nhanh hơn.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="frontend">
+<h2>JavaScript, TypeScript, React</h2>
+
+<article class="topic" id="fe-output">
+<header><h3>Đoán output</h3><label class="done"><input type="checkbox" data-k="fe-output">Đã nắm</label></header>
+<p>Đoán thứ tự in ra trước khi mở đáp án. Dạng câu này rất hay có trong bài trắc nghiệm.</p>
+<pre data-quiz>console.log('A');
+setTimeout(() =&gt; console.log('B'), 0);
+Promise.resolve().then(() =&gt; console.log('C'));
+(async () =&gt; {
+  console.log('D');
+  await null;
+  console.log('E');
+})();
+console.log('F');</pre>
+<details><summary>Đáp án 1: event loop</summary><div>
+<p><code>A D F C E B</code>. Code đồng bộ chạy hết trước (A, D, F); thân hàm async chạy đồng bộ cho tới <code>await</code> đầu tiên. Sau đó tới hàng microtask theo thứ tự đăng ký (C, rồi phần sau <code>await</code> là E). Cuối cùng mới tới macrotask của <code>setTimeout</code> (B).</p>
+</div></details>
+<pre data-quiz>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i), 0);
+for (let j = 0; j &lt; 3; j++) setTimeout(() =&gt; console.log(j), 0);</pre>
+<details><summary>Đáp án 2: closure và phạm vi biến</summary><div>
+<p><code>3 3 3 0 1 2</code>. <code>var</code> có phạm vi hàm nên cả ba callback cùng giữ một biến <code>i</code>, lúc chạy nó đã là 3. <code>let</code> tạo một biến mới cho mỗi vòng lặp.</p>
+</div></details>
+<pre data-quiz>'use strict';
+const wallet = {
+  balance: 100,
+  getBalance() { return this.balance; },
+};
+const get = wallet.getBalance;
+console.log(wallet.getBalance());
+console.log(get.bind({ balance: 5 })());
+try {
+  get();
+} catch (e) {
+  console.log(e.name);
+}</pre>
+<details><summary>Đáp án 3: <code>this</code></summary><div>
+<p><code>100</code>, <code>5</code>, <code>TypeError</code>. <code>this</code> được quyết định bởi cách gọi, không phải nơi khai báo: gọi qua object thì <code>this</code> là object đó; <code>bind</code> gắn cứng <code>this</code>; gọi trần trong strict mode thì <code>this</code> là <code>undefined</code> nên đọc <code>.balance</code> ném lỗi. Arrow function không có <code>this</code> riêng, nó lấy <code>this</code> của phạm vi bao quanh.</p>
+</div></details>
+<pre data-quiz>console.log(a);
+var a = 1;
+try {
+  console.log(b);
+} catch (e) {
+  console.log(e.name);
+}
+let b = 2;
+console.log(typeof f, typeof g);
+function f() {}
+var g = () =&gt; {};</pre>
+<details><summary>Đáp án 4: hoisting</summary><div>
+<p><code>undefined</code>, <code>ReferenceError</code>, <code>function undefined</code>. Khai báo <code>var</code> được đưa lên đầu với giá trị <code>undefined</code>. <code>let</code> và <code>const</code> cũng được đưa lên nhưng không dùng được trước dòng khai báo (temporal dead zone). Khai báo <code>function</code> được đưa lên cả thân hàm; <code>var g</code> thì chỉ có tên, lúc đó chưa được gán.</p>
+</div></details>
+<pre data-quiz>console.log([1, 2, 3] === [1, 2, 3], 0.1 + 0.2 === 0.3, typeof null);
+console.log([10, 9, 1].sort());
+const base = { n: 1, inner: { x: 1 } };
+const copy = { ...base };
+copy.n = 9;
+copy.inner.x = 2;
+console.log(base.n, base.inner.x);</pre>
+<details><summary>Đáp án 5: so sánh, kiểu, sao chép nông</summary><div>
+<p><code>false false object</code>, <code>[ 1, 10, 9 ]</code>, <code>1 2</code>. Hai mảng là hai tham chiếu khác nhau. Số thực nhị phân không biểu diễn chính xác 0,1. <code>typeof null</code> là <code>'object'</code>, một lỗi lịch sử của ngôn ngữ. <code>sort()</code> mặc định so theo chuỗi. Toán tử spread chỉ sao chép một tầng, nên <code>inner</code> vẫn dùng chung; muốn sao chép sâu thì dùng <code>structuredClone</code>.</p>
+</div></details>
+</article>
+
+<article class="topic" id="fe-js">
+<header><h3>Khái niệm JavaScript</h3><label class="done"><input type="checkbox" data-k="fe-js">Đã nắm</label></header>
+<details><summary>Closure là gì? Dùng làm gì?</summary><div>
+<p>Một hàm cùng với các biến ở phạm vi nơi nó được tạo; hàm vẫn truy cập được các biến đó sau khi hàm bên ngoài đã chạy xong. Dùng để giữ trạng thái riêng (bộ đếm, cache), tạo hàm theo cấu hình, và là nền của <code>debounce</code>, hook trong React.</p>
+</div></details>
+<details><summary>Event loop hoạt động thế nào?</summary><div>
+<p>JavaScript chạy một luồng với một call stack. Việc bất đồng bộ (timer, mạng) do môi trường làm; khi xong, callback được xếp hàng. Mỗi vòng: chạy hết call stack, chạy <b>hết</b> hàng microtask (callback của Promise, phần sau <code>await</code>), rồi lấy <b>một</b> macrotask (timer, sự kiện), và lặp lại. Vì vậy một vòng lặp đồng bộ dài sẽ làm đứng cả trang.</p>
+</div></details>
+<details><summary><code>Promise.all</code>, <code>allSettled</code>, <code>race</code>, <code>any</code> khác nhau thế nào?</summary><div>
+<ul>
+  <li><code>all</code>: chờ tất cả thành công; một cái lỗi là lỗi ngay.</li>
+  <li><code>allSettled</code>: chờ tất cả xong, trả trạng thái của từng cái, không ném lỗi.</li>
+  <li><code>race</code>: lấy cái xong đầu tiên, dù thành công hay lỗi.</li>
+  <li><code>any</code>: lấy cái thành công đầu tiên; chỉ lỗi khi tất cả đều lỗi.</li>
+</ul>
+<p>Hai <code>await</code> liên tiếp chạy tuần tự. Muốn chạy song song thì tạo cả hai promise trước rồi <code>await Promise.all([...])</code>.</p>
+</div></details>
+<details><summary>Viết <code>debounce</code>. Nó khác <code>throttle</code> thế nào?</summary><div>
+<pre data-js>function debounce(fn, wait) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn.apply(this, args), wait);
+  };
+}</pre>
+<p><b>Debounce</b> chờ người dùng ngừng một khoảng rồi mới chạy một lần (ô tìm kiếm). <b>Throttle</b> chạy tối đa một lần mỗi khoảng thời gian (sự kiện cuộn, kéo).</p>
+</div></details>
+<details><summary>Viết hàm làm phẳng mảng lồng nhau.</summary><div>
+<pre data-js>function flatten(arr) {
+  const out = [];
+  for (const x of arr) {
+    if (Array.isArray(x)) out.push(...flatten(x));
+    else out.push(x);
+  }
+  return out;
+}</pre>
+<p>Có sẵn: <code>arr.flat(Infinity)</code>. Người hỏi thường muốn thấy bạn tự viết đệ quy.</p>
+</div></details>
+<details><summary><code>==</code> khác <code>===</code>; <code>null</code> khác <code>undefined</code>?</summary><div>
+<p><code>===</code> so cả kiểu lẫn giá trị; <code>==</code> ép kiểu trước khi so (<code>'1' == 1</code> là đúng), nên mặc định dùng <code>===</code>. <code>undefined</code> là "chưa được gán"; <code>null</code> là "cố ý để trống". <code>??</code> chỉ thay thế khi vế trái là <code>null</code> hoặc <code>undefined</code>, còn <code>||</code> thay cả <code>0</code>, <code>''</code> và <code>false</code>.</p>
+</div></details>
+</article>
+
+<article class="topic" id="fe-ts">
+<header><h3>TypeScript</h3><label class="done"><input type="checkbox" data-k="fe-ts">Đã nắm</label></header>
+<details><summary><code>type</code> khác <code>interface</code> thế nào?</summary><div>
+<p>Cả hai đều mô tả hình dạng object. <code>interface</code> mở rộng bằng <code>extends</code> và có thể khai báo nhiều lần để gộp. <code>type</code> đặt tên được cho mọi kiểu: union, tuple, kiểu nguyên thuỷ, kiểu ánh xạ. Quy ước phổ biến: <code>interface</code> cho object và hợp đồng của class, <code>type</code> cho union và kiểu tổ hợp.</p>
+</div></details>
+<details><summary><code>any</code>, <code>unknown</code>, <code>never</code> khác nhau thế nào?</summary><div>
+<p><code>any</code> tắt kiểm tra kiểu. <code>unknown</code> nhận mọi giá trị nhưng bắt phải thu hẹp kiểu (<code>typeof</code>, <code>instanceof</code>, hàm kiểm tra) trước khi dùng, nên an toàn cho dữ liệu từ ngoài vào. <code>never</code> là kiểu không có giá trị nào: hàm luôn ném lỗi, hoặc nhánh <code>default</code> của một <code>switch</code> đã xét hết mọi trường hợp.</p>
+</div></details>
+<details><summary>Generics dùng để làm gì? Kể vài utility type.</summary><div>
+<p>Generics cho phép viết một hàm hoặc kiểu dùng được với nhiều kiểu mà vẫn giữ thông tin kiểu: <code>function first&lt;T&gt;(items: T[]): T | undefined</code>. Utility type hay dùng: <code>Partial&lt;T&gt;</code> (mọi trường thành tuỳ chọn), <code>Pick&lt;T, K&gt;</code> và <code>Omit&lt;T, K&gt;</code> (lấy hoặc bỏ một số trường), <code>Record&lt;K, V&gt;</code> (object với khoá K và giá trị V), <code>ReturnType&lt;F&gt;</code>.</p>
+</div></details>
+<details><summary>TypeScript có kiểm tra kiểu lúc chạy không?</summary><div>
+<p>Không. Kiểu bị xoá khi biên dịch, nên dữ liệu từ API, form hay <code>JSON.parse</code> phải được kiểm tra lúc chạy (ví dụ bằng một thư viện schema như Zod) trước khi tin vào kiểu của nó.</p>
+</div></details>
+</article>
+
+<article class="topic" id="fe-react">
+<header><h3>React</h3><label class="done"><input type="checkbox" data-k="fe-react">Đã nắm</label></header>
+<details><summary>Khi nào một component render lại? Virtual DOM làm gì?</summary><div>
+<p>Component render lại khi state của nó đổi, khi component cha render lại, hoặc khi context nó đọc đổi. Render chỉ là gọi lại hàm để ra một cây mô tả giao diện mới; React so cây mới với cây cũ (reconciliation) và chỉ áp phần khác biệt lên DOM thật, vì thao tác DOM mới là phần đắt.</p>
+</div></details>
+<details><summary><code>key</code> trong danh sách để làm gì? Vì sao không dùng index?</summary><div>
+<p><code>key</code> giúp React nhận ra phần tử nào là phần tử nào giữa hai lần render. Dùng index thì khi chèn, xoá hoặc sắp xếp lại, React ghép nhầm state (giá trị ô nhập, trạng thái mở) vào phần tử khác. Dùng id ổn định của dữ liệu.</p>
+</div></details>
+<details><summary><code>useEffect</code> chạy khi nào? Mảng phụ thuộc và hàm dọn dẹp?</summary><div>
+<p>Effect chạy sau khi React đã vẽ xong. Không có mảng phụ thuộc: chạy sau mọi lần render. Mảng rỗng: chạy một lần sau lần render đầu. Có phụ thuộc: chạy lại khi một phụ thuộc đổi. Hàm trả về là hàm dọn dẹp, chạy trước lần effect kế tiếp và khi component bị gỡ; dùng để huỷ đăng ký, xoá timer, huỷ request. Effect dành cho việc đồng bộ với hệ thống bên ngoài; giá trị tính được từ props và state thì tính thẳng trong lúc render.</p>
+</div></details>
+<details><summary>Vì sao gọi <code>setCount(count + 1)</code> ba lần liên tiếp chỉ tăng 1?</summary><div>
+<p><code>count</code> là hằng số trong lần render đó, nên cả ba lời gọi đều đặt cùng một giá trị, và React gộp các lần cập nhật trong một sự kiện. Dùng dạng hàm <code>setCount((c) =&gt; c + 1)</code> để mỗi lần nhận giá trị mới nhất.</p>
+</div></details>
+<details><summary>Vì sao không được sửa trực tiếp state?</summary><div>
+<p>React so sánh tham chiếu để biết state có đổi không. <code>items.push(x)</code> giữ nguyên tham chiếu nên React không render lại. Luôn tạo giá trị mới: <code>setItems([...items, x])</code>.</p>
+</div></details>
+<details><summary><code>useMemo</code>, <code>useCallback</code>, <code>memo</code>: khi nào dùng?</summary><div>
+<p><code>useMemo</code> giữ kết quả một phép tính đắt giữa các lần render; <code>useCallback</code> giữ tham chiếu của một hàm; <code>memo</code> bỏ qua render của component khi props không đổi. Chỉ thêm khi đã đo thấy chậm, vì chúng cũng tốn bộ nhớ và công so sánh. Trước đó hãy thử đưa state xuống gần nơi dùng nó.</p>
+</div></details>
+<details><summary>Controlled và uncontrolled component khác nhau thế nào?</summary><div>
+<p>Controlled: giá trị ô nhập nằm trong state của React (<code>value</code> cùng <code>onChange</code>), React là nguồn sự thật, dễ kiểm tra và biến đổi khi gõ. Uncontrolled: DOM tự giữ giá trị, đọc qua <code>ref</code> hoặc <code>FormData</code> khi gửi form; ít code và ít render hơn.</p>
+</div></details>
+</article>
+
+<article class="topic" id="fe-css">
+<header><h3>CSS và trình duyệt</h3><label class="done"><input type="checkbox" data-k="fe-css">Đã nắm</label></header>
+<details><summary>Box model là gì? <code>box-sizing: border-box</code> đổi điều gì?</summary><div>
+<p>Mỗi phần tử gồm content, padding, border, margin. Mặc định <code>width</code> chỉ tính content, nên thêm padding làm phần tử to ra. Với <code>border-box</code>, <code>width</code> gồm cả padding và border, dễ tính bố cục hơn.</p>
+</div></details>
+<details><summary>Flexbox và Grid: chọn khi nào?</summary><div>
+<p>Flexbox xếp theo một chiều (một hàng hoặc một cột): thanh điều hướng, nhóm nút, căn giữa. Grid xếp theo hai chiều cùng lúc: bố cục trang, lưới thẻ. Hai thứ thường dùng chung: Grid cho khung, Flexbox bên trong từng ô.</p>
+</div></details>
+<details><summary>Độ ưu tiên (specificity) của CSS tính thế nào?</summary><div>
+<p>Từ cao xuống thấp: style nội tuyến, id, class cùng thuộc tính cùng pseudo-class, rồi tên thẻ. Bằng nhau thì quy tắc viết sau thắng. <code>!important</code> vượt tất cả và nên tránh.</p>
+</div></details>
+<details><summary>Làm giao diện responsive thế nào?</summary><div>
+<p>Thẻ meta viewport; viết cho màn hình nhỏ trước rồi mở rộng bằng <code>@media (min-width: ...)</code>; dùng đơn vị tương đối (<code>rem</code>, <code>%</code>, <code>fr</code>) và bố cục co giãn; ảnh có <code>max-width: 100%</code>. <code>rem</code> theo cỡ chữ gốc của trang, <code>em</code> theo cỡ chữ của phần tử.</p>
+</div></details>
+<details><summary>Cookie, localStorage, sessionStorage khác nhau thế nào?</summary><div>
+<p>Cookie: nhỏ (khoảng 4 KB), tự gửi kèm mọi request tới server, có hạn dùng, có thể <code>HttpOnly</code>. localStorage: khoảng 5 MB, giữ tới khi bị xoá, chỉ JavaScript đọc. sessionStorage: như localStorage nhưng mất khi đóng tab. Không để token nhạy cảm trong localStorage, vì script bị chèn (XSS) đọc được.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="backend">
+<h2>Backend và hệ thống</h2>
+<article class="topic" id="be-basics">
+<header><h3>Những khái niệm một trainee nên giải thích được</h3><label class="done"><input type="checkbox" data-k="be-basics">Đã nắm</label></header>
+<p>Tin tuyển mô tả việc của backend trainee là thiết kế API, làm việc với database và giải bài toán tải cao. Bài test đầu vào khó có câu thiết kế hệ thống lớn, nhưng các khái niệm dưới đây dễ xuất hiện ở trắc nghiệm và phỏng vấn.</p>
+<details><summary>Cache là gì? Mẫu cache-aside? Khó ở đâu?</summary><div>
+<p>Cache giữ kết quả đọc nhiều, đổi ít ở nơi truy cập nhanh (bộ nhớ, Redis). <b>Cache-aside:</b> đọc cache trước; không có thì đọc database, ghi vào cache kèm thời hạn (TTL), rồi trả về; khi dữ liệu đổi thì xoá khoá trong cache. Phần khó là giữ cache không cũ: xoá đúng lúc, và chấp nhận dữ liệu trễ trong bao lâu. Số dư ví là ví dụ không nên trả từ cache.</p>
+</div></details>
+<details><summary>Message queue dùng khi nào? Cần chú ý gì?</summary><div>
+<p>Dùng để tách việc chậm hoặc không cần trả lời ngay khỏi request (gửi thông báo, xuất báo cáo), san đều tải lúc cao điểm, và để dịch vụ này không sập theo dịch vụ kia. Đa số hệ thống giao "ít nhất một lần", nghĩa là một tin nhắn có thể tới hai lần, nên phía xử lý phải idempotent.</p>
+</div></details>
+<details><summary>Mở rộng theo chiều dọc và chiều ngang khác nhau thế nào?</summary><div>
+<p>Chiều dọc: máy mạnh hơn; đơn giản nhưng có trần và vẫn là một điểm hỏng duy nhất. Chiều ngang: thêm nhiều máy sau một load balancer; cần ứng dụng không giữ trạng thái trong bộ nhớ (session để ở database hoặc Redis). Database thường là nút thắt: thêm bản sao chỉ đọc (replica) cho tải đọc, chia dữ liệu (sharding) cho tải ghi.</p>
+</div></details>
+<details><summary>Monolith và microservices: được gì, mất gì?</summary><div>
+<p>Monolith: một khối triển khai, đơn giản để phát triển, test và giao dịch trong một database; khi lớn thì các nhóm vướng nhau. Microservices: mỗi dịch vụ triển khai và mở rộng riêng, hợp với nhiều nhóm; đổi lại là độ phức tạp vận hành, lỗi mạng giữa các dịch vụ, và không còn transaction chung. Hệ thống nhỏ nên bắt đầu bằng monolith.</p>
+</div></details>
+<details><summary>Rate limiting để làm gì?</summary><div>
+<p>Giới hạn số request của một người hoặc một IP trong một khoảng thời gian, để chống dò mật khẩu, chống lạm dụng và bảo vệ hệ thống khỏi quá tải. Vượt giới hạn thì trả 429. Thuật toán thường gặp: cửa sổ cố định, cửa sổ trượt, token bucket.</p>
+</div></details>
+<details><summary>Race condition là gì? Cho một ví dụ bạn đã gặp.</summary><div>
+<p>Kết quả phụ thuộc vào thứ tự xen kẽ của hai luồng xử lý chạy đồng thời. Mẫu điển hình là "kiểm tra rồi mới làm": giữa hai bước, một request khác đã đổi dữ liệu. Cách sửa là để database quyết định trong một bước: cập nhật có điều kiện, ràng buộc unique, hoặc khoá dòng trong transaction. Chuẩn bị một ví dụ thật từ dự án của bạn, kể trong hai phút.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="cs">
+<h2>Nền tảng CS</h2>
+<article class="topic" id="cs-os">
+<header><h3>Hệ điều hành</h3><label class="done"><input type="checkbox" data-k="cs-os">Đã nắm</label></header>
+<details><summary>Process khác thread thế nào?</summary><div>
+<p>Process là một chương trình đang chạy, có vùng nhớ riêng; process này không đọc được bộ nhớ của process kia. Thread là một luồng thực thi bên trong process; các thread cùng process dùng chung bộ nhớ, nên tạo và chuyển nhanh hơn nhưng phải đồng bộ khi cùng sửa dữ liệu.</p>
+</div></details>
+<details><summary>Concurrency khác parallelism thế nào?</summary><div>
+<p>Concurrency là xử lý nhiều việc xen kẽ nhau, có thể chỉ trên một nhân. Parallelism là nhiều việc chạy cùng một thời điểm trên nhiều nhân. Node.js xử lý I/O theo kiểu concurrency trên một luồng nhờ event loop.</p>
+</div></details>
+<details><summary>Deadlock là gì? Bốn điều kiện để xảy ra?</summary><div>
+<p>Các luồng chờ nhau mãi mãi. Cần đủ cả bốn: loại trừ lẫn nhau (tài nguyên chỉ một bên dùng), giữ và chờ (giữ cái này trong khi chờ cái kia), không thu hồi (không ép nhả được), và chờ vòng tròn. Phá một điều kiện là tránh được; thực tế hay phá "chờ vòng tròn" bằng cách luôn lấy khoá theo một thứ tự.</p>
+</div></details>
+<details><summary>Mutex khác semaphore thế nào? Stack khác heap?</summary><div>
+<p>Mutex cho đúng một luồng vào vùng găng tại một thời điểm. Semaphore đếm, cho tối đa N luồng. Bộ nhớ stack giữ biến cục bộ và khung của lời gọi hàm, cấp và thu tự động, kích thước giới hạn (đệ quy quá sâu thì tràn). Heap giữ dữ liệu cấp phát động như object và mảng; trong JavaScript do garbage collector thu dọn.</p>
+</div></details>
+</article>
+<article class="topic" id="cs-network">
+<header><h3>Mạng</h3><label class="done"><input type="checkbox" data-k="cs-network">Đã nắm</label></header>
+<details><summary>TCP khác UDP thế nào?</summary><div>
+<p>TCP có kết nối, bảo đảm dữ liệu tới đủ và đúng thứ tự, có kiểm soát tắc nghẽn; dùng cho web, API, database. UDP không kết nối, không bảo đảm, nhẹ và nhanh; dùng cho gọi video, game, DNS. Bắt tay ba bước của TCP: SYN, SYN-ACK, ACK.</p>
+</div></details>
+<details><summary>DNS làm gì?</summary><div>
+<p>Đổi tên miền thành địa chỉ IP. Trình duyệt và hệ điều hành xem cache trước; chưa có thì hỏi máy chủ phân giải, máy này lần lượt hỏi máy chủ gốc, máy chủ của đuôi tên miền, rồi máy chủ quản lý tên miền đó. Bản ghi A trỏ tới IPv4, CNAME trỏ tới một tên khác; TTL quyết định thời gian được giữ trong cache.</p>
+</div></details>
+<details><summary>HTTP/1.1, HTTP/2, HTTP/3 khác nhau ở đâu?</summary><div>
+<p>HTTP/1.1: mỗi kết nối xử lý một request tại một thời điểm, nên trình duyệt mở nhiều kết nối. HTTP/2: nhiều request chạy xen kẽ trên một kết nối TCP, nén header. HTTP/3: chạy trên QUIC (dựa trên UDP), mất một gói không làm nghẽn các luồng khác và thiết lập kết nối nhanh hơn.</p>
+</div></details>
+<details><summary>WebSocket khác HTTP polling thế nào?</summary><div>
+<p>Polling: client hỏi định kỳ, đơn giản nhưng trễ và tốn request. WebSocket: một kết nối giữ mở, hai chiều, server đẩy được ngay; hợp với chat và dữ liệu thời gian thực. Server-Sent Events là lựa chọn ở giữa khi chỉ cần server đẩy một chiều.</p>
+</div></details>
+</article>
+<article class="topic" id="cs-git">
+<header><h3>Git</h3><label class="done"><input type="checkbox" data-k="cs-git">Đã nắm</label></header>
+<details><summary><code>merge</code> khác <code>rebase</code>; <code>reset</code> khác <code>revert</code>?</summary><div>
+<p><code>merge</code> nối hai nhánh bằng một merge commit, giữ nguyên lịch sử. <code>rebase</code> viết lại các commit của nhánh lên trên đỉnh nhánh kia, lịch sử thẳng hơn; không rebase nhánh mà người khác đang dùng chung. <code>reset</code> đưa nhánh lùi về một commit cũ (viết lại lịch sử, chỉ dùng trên máy mình). <code>revert</code> tạo một commit mới đảo ngược thay đổi, an toàn cho nhánh chung.</p>
+</div></details>
+<details><summary>Xử lý conflict thế nào?</summary><div>
+<p>Git đánh dấu vùng xung đột trong file. Đọc cả hai phía để hiểu mỗi bên muốn gì, sửa thành bản đúng (không chỉ chọn một phía), chạy lại test, rồi <code>git add</code> và tiếp tục. Giảm conflict bằng nhánh sống ngắn và cập nhật từ nhánh chính thường xuyên.</p>
+</div></details>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="trac-nghiem">
+<h2>Trắc nghiệm bấm giờ</h2>
+<article class="topic" id="quiz">
+<header><h3>Ba bộ, mỗi bộ 12 câu trong 10 phút</h3><label class="done"><input type="checkbox" data-k="quiz">Đã làm</label></header>
+<p>Mô phỏng kiểu thi được review: có đồng hồ, không quay lại câu đã qua. Câu hỏi bằng tiếng Anh vì bài thi nhiều khả năng dùng tiếng Anh. Đây là câu hỏi do trang này soạn theo các chủ đề được review, không phải đề thật.</p>
+<div id="quiz-start" class="btn-row"></div>
+<div id="quiz-run" hidden>
+  <p class="quiz-meta" id="quiz-meta" role="timer"></p>
+  <p id="quiz-question"></p>
+  <div class="quiz-options" id="quiz-options"></div>
+  <button class="btn" id="quiz-next" type="button" disabled>Câu tiếp</button>
+</div>
+<div id="quiz-result" hidden></div>
+</article>
+</section>
+
+<!-- ============================================================ -->
+<section id="thi-thu">
+<h2>Thi thử và ngày thi</h2>
+<div class="note">Phần này viết cho hình thức thi online. Với bài thi trên giấy, dùng hai đề thử và mục "Ngày thi" ở <a href="index.html">trang lịch ôn theo ngày</a>.</div>
+<article class="topic" id="mock">
+<header><h3>Một buổi thi thử 75 phút</h3><label class="done"><input type="checkbox" data-k="mock">Đã làm</label></header>
+<p>Làm liền một mạch, không tra cứu, bằng JavaScript.</p>
+<ol>
+  <li>30 phút: ba bộ <a href="#trac-nghiem">trắc nghiệm bấm giờ</a>, làm liên tiếp.</li>
+  <li>15 phút: một bài dễ trong trình soạn code của LeetCode, ví dụ <a data-lc="valid-parentheses">20. Valid Parentheses</a>.</li>
+  <li>20 phút: một bài trung bình, ví dụ <a data-lc="longest-substring-without-repeating-characters">3. Longest Substring Without Repeating Characters</a> hoặc <a data-lc="number-of-islands">200. Number of Islands</a>.</li>
+  <li>10 phút: viết lại câu SQL số 1 và số 3 ở phần <a href="#database">Database và SQL</a> mà không nhìn.</li>
+</ol>
+<p>Sau buổi thử, ghi lại câu nào sai và mẫu nào chưa nhận ra, rồi ôn lại đúng mục đó. Làm lại bộ trắc nghiệm sau vài ngày, khi đã quên đáp án.</p>
+</article>
+<article class="topic" id="exam-day">
+<header><h3>Trước và trong lúc thi</h3><label class="done"><input type="checkbox" data-k="exam-day">Đã nắm</label></header>
+<ul>
+  <li>Đọc kỹ email hướng dẫn: nền tảng, thời lượng, ngôn ngữ được phép, quy định về tài liệu và công cụ AI, có giám sát camera hay không.</li>
+  <li>Nếu nền tảng có bài thử, làm trước để quen cách nhập input và chạy test.</li>
+  <li>Chuẩn bị mạng ổn định, sạc, một chỗ yên tĩnh, giấy nháp.</li>
+  <li>Nếu không quay lại được câu trước, đừng bỏ trống: loại các đáp án sai rõ, chọn một đáp án rồi đi tiếp. Mười phút cho 12 câu là khoảng 50 giây mỗi câu.</li>
+  <li>Ở phần được xem toàn bộ đề, đọc lướt trước và làm câu chắc điểm trước.</li>
+  <li>Với mỗi bài: đọc ràng buộc, thử ví dụ bằng tay, nộp lời giải đúng trước rồi mới tối ưu.</li>
+  <li>Kẹt quá 10 phút thì chuyển câu, quay lại sau.</li>
+  <li>Dành 5 phút cuối để chạy lại các trường hợp biên: rỗng, một phần tử, giá trị lớn nhất.</li>
+</ul>
+<p>Còn thắc mắc về format, hỏi theo kênh liên hệ ghi trong email mời.</p>
+</article>
+</section>
+
+</main>
+</div>
+<script>
+// LeetCode links are built from the slug so the markup stays short.
+document.querySelectorAll('a[data-lc]').forEach((a) => {
+  a.href = 'https://leetcode.com/problems/' + a.dataset.lc + '/';
+  a.target = '_blank';
+  a.rel = 'noopener';
+});
+
+// Timed multiple-choice sets. Item: [question (HTML), options (text), index of the correct option, explanation (HTML)].
+/*QUIZ*/
+const QUIZ = {
+  clean: { title: 'Clean Code & Best Practices', minutes: 10, items: [
+    ['A call site reads <code>processOrder(order, true, false)</code>. What is the best way to make it readable?',
+      ['Add a comment above every call', 'Split it into well-named functions or pass a named options object', 'Rename the function to processOrderV2', 'Move the two flags into global variables'], 1,
+      'Tham số cờ boolean không nói lên ý nghĩa ở nơi gọi. Tách hàm hoặc truyền object có tên trường.'],
+    ['<code>if (retries &gt; 3)</code> appears in five files with no explanation of 3. Which code smell is this?',
+      ['Dead code', 'Feature envy', 'Magic number', 'God class'], 2,
+      'Giá trị không tên, lặp ở nhiều nơi. Đặt thành hằng số có tên, ví dụ <code>MAX_RETRIES</code>.'],
+    ['<code>Penguin extends Bird</code> overrides <code>fly()</code> to throw an "unsupported" error. Which principle is violated?',
+      ['Single Responsibility', 'Liskov Substitution', 'Dependency Inversion', 'Open/Closed'], 1,
+      'Lớp con không thay được lớp cha: code gọi <code>bird.fly()</code> sẽ hỏng khi nhận một Penguin.'],
+    ['Adding a new payment method requires editing a long <code>switch (type)</code> inside a working <code>PaymentService</code>. Which principle is most directly at stake?',
+      ['Open/Closed', 'Interface Segregation', 'Liskov Substitution', 'DRY'], 0,
+      'Mở để mở rộng, đóng để sửa đổi: thêm loại mới nên là thêm class, không phải sửa code đang chạy đúng.'],
+    ['A <code>Printer</code> interface declares <code>print()</code>, <code>scan()</code> and <code>fax()</code>. A basic printer class implements the last two as empty methods. Which principle is violated?',
+      ['Dependency Inversion', 'Single Responsibility', 'Open/Closed', 'Interface Segregation'], 3,
+      'Class bị buộc phụ thuộc vào method nó không dùng. Chia interface thành các phần nhỏ.'],
+    ['<code>OrderService</code> calls <code>new MySqlOrderRepository()</code> in its constructor and cannot be unit tested without a database. What is the best fix?',
+      ['Make the repository a global singleton', 'Depend on a repository interface and inject the implementation', 'Copy the SQL into OrderService', 'Wrap the constructor in try/catch'], 1,
+      'Dependency Inversion kèm dependency injection: test truyền vào bản giả.'],
+    ['What is the main purpose of a guard clause?',
+      ['To catch every exception in one place', 'To lock a shared resource', 'To return early on invalid cases and reduce nesting', 'To cache the result of a function'], 2,
+      'Thoát sớm ở đầu hàm để luồng chính không bị lồng sâu.'],
+    ['A payment gateway call fails. Which handling is best?',
+      ['catch (e) { } and continue', 'catch, return null, and let callers figure it out', 'catch, print "error", and report success', 'catch, log with context, then rethrow or return a meaningful error'], 3,
+      'Không nuốt lỗi. Ghi log kèm ngữ cảnh và để nơi gọi biết thao tác đã thất bại.'],
+    ['A team builds a plugin system "in case we need it later", with no current requirement. Which principle are they ignoring?',
+      ['YAGNI', 'DRY', 'Liskov Substitution', 'Encapsulation'], 0,
+      'You Aren\'t Gonna Need It: không xây thứ chưa có yêu cầu.'],
+    ['In a unit test, what is a mock or stub mainly used for?',
+      ['Making production code run faster', 'Replacing an external dependency so the unit is tested in isolation', 'Measuring code coverage', 'Generating API documentation'], 1,
+      'Thay database, mạng, đồng hồ bằng bản giả để test nhanh và cho kết quả ổn định.'],
+    ['Which comment adds the most value?',
+      ['i++; // increase i', '// loop over the users', '// Retry up to 3 times: the bank gateway drops some first attempts', '// start of function'], 2,
+      'Chú thích tốt giải thích lý do mà code không tự nói được, không lặp lại điều code đã nói.'],
+    ['The same email validation is copy-pasted into three controllers. Which principle does this violate, and what is the fix?',
+      ['KISS; delete two of the copies', 'YAGNI; remove the validation', 'Open/Closed; add a switch statement', 'DRY; extract one shared function'], 3,
+      'Một quy tắc nghiệp vụ chỉ nên nằm ở một nơi, nếu không khi đổi sẽ sót.'],
+  ] },
+  rest: { title: 'REST API', minutes: 10, items: [
+    ['Which statement about the HTTP DELETE method is correct?',
+      ['It is safe and idempotent', 'It is idempotent but not safe', 'It is neither safe nor idempotent', 'It is safe but not idempotent'], 1,
+      'DELETE đổi trạng thái server (không safe), nhưng xoá một lần hay nhiều lần thì trạng thái cuối như nhau.'],
+    ['A POST request successfully creates a new resource. Which status code is the most appropriate?',
+      ['200 OK', '204 No Content', '201 Created', '202 Accepted'], 2,
+      '201 Created, thường kèm header <code>Location</code> trỏ tới tài nguyên mới.'],
+    ['A logged-in user requests a resource they are not allowed to access. Which status code fits?',
+      ['401 Unauthorized', '404 Not Found', '400 Bad Request', '403 Forbidden'], 3,
+      '403: đã biết là ai nhưng không có quyền. 401 là chưa xác thực.'],
+    ['A request arrives with a missing or expired access token. Which status code fits?',
+      ['401 Unauthorized', '403 Forbidden', '409 Conflict', '422 Unprocessable Entity'], 0,
+      '401: chưa xác thực được người gọi.'],
+    ['What is the difference between PUT and PATCH?',
+      ['PUT creates, PATCH deletes', 'PUT replaces the whole resource, PATCH applies a partial update', 'PUT is safe, PATCH is not', 'There is no difference'], 1,
+      'PUT thay toàn bộ và idempotent; PATCH sửa một phần.'],
+    ['In REST, what does "stateless" mean?',
+      ['The server may not use a database', 'Responses can never be cached', 'Each request carries all the information needed; the server keeps no client session context between requests', 'The client may not store tokens'], 2,
+      'Stateless nói về ngữ cảnh phiên giữa các request, không cấm lưu dữ liệu trong database.'],
+    ['Which endpoint is the best REST design for listing the successful transactions of user 42?',
+      ['POST /getUserTransactions with the id in the body', 'GET /users/42/transactions?status=success', 'GET /transactions/getByUser/42/success', 'GET /users?id=42&action=listTransactions'], 1,
+      'Danh từ số nhiều, path parameter định danh tài nguyên, query parameter để lọc.'],
+    ['A client times out on "transfer money" and retries the POST. What prevents a double charge?',
+      ['Sending the request with GET instead', 'Increasing the client timeout', 'Returning 500 for the second request', 'An idempotency key stored by the server with a unique constraint'], 3,
+      'Server nhận ra khoá đã xử lý và trả lại kết quả cũ thay vì trừ tiền lần nữa.'],
+    ['Which request header tells the server the format of the request body?',
+      ['Content-Type', 'Accept', 'Authorization', 'Cache-Control'], 0,
+      '<code>Content-Type</code> mô tả thân đang gửi; <code>Accept</code> là định dạng client muốn nhận.'],
+    ['A client exceeds the allowed number of requests per minute. Which status code should the API return?',
+      ['503 Service Unavailable', '403 Forbidden', '429 Too Many Requests', '408 Request Timeout'], 2,
+      '429, thường kèm header <code>Retry-After</code>.'],
+    ['A client tries to register with an email that already exists. Which status code fits best?',
+      ['200 OK', '404 Not Found', '500 Internal Server Error', '409 Conflict'], 3,
+      'Request hợp lệ về cú pháp nhưng xung đột với trạng thái hiện tại của tài nguyên.'],
+    ['Which pair contains only safe HTTP methods?',
+      ['GET and HEAD', 'GET and DELETE', 'PUT and HEAD', 'POST and GET'], 0,
+      'Safe nghĩa là không đổi trạng thái server: GET, HEAD, OPTIONS.'],
+  ] },
+  dsa: { title: 'Data Structures & Algorithms', minutes: 10, items: [
+    ['Which sorting algorithm is stable and guarantees O(n log n) in the worst case?',
+      ['Quick sort', 'Heap sort', 'Merge sort', 'Selection sort'], 2,
+      'Quick sort xấu nhất O(n²); heap sort không ổn định; selection sort O(n²).'],
+    ['When does quick sort with a first-element pivot hit its O(n²) worst case?',
+      ['When the input is already sorted', 'When all elements are distinct', 'When the input size is a power of two', 'When the input is random'], 0,
+      'Pivot luôn là phần tử nhỏ nhất nên mỗi lần chia chỉ bớt được một phần tử.'],
+    ['Which data structure does an iterative depth-first search use?',
+      ['Queue', 'Min-heap', 'Hash set only', 'Stack'], 3,
+      'DFS dùng stack (hoặc call stack khi đệ quy); BFS dùng queue.'],
+    ['What is the worst-case lookup time in a hash table that resolves collisions by chaining?',
+      ['O(1)', 'O(n)', 'O(log n)', 'O(n log n)'], 1,
+      'Khi mọi khoá rơi vào cùng một ô, tra cứu phải duyệt cả danh sách. Trung bình vẫn là O(1).'],
+    ['Binary search on 1,000,000 sorted elements needs at most about how many comparisons?',
+      ['10', '100', '20', '1,000'], 2,
+      'log₂(1.000.000) xấp xỉ 20.'],
+    ['An in-order traversal of a binary search tree visits the keys in which order?',
+      ['Ascending order', 'Insertion order', 'Level by level', 'Descending order'], 0,
+      'Trái, gốc, phải trên BST cho dãy tăng dần.'],
+    ['In a binary min-heap of n elements, what do reading the minimum and removing it cost?',
+      ['O(log n) and O(log n)', 'O(1) and O(1)', 'O(1) and O(n)', 'O(1) and O(log n)'], 3,
+      'Đỉnh nằm ở vị trí đầu mảng; lấy ra thì phải đẩy phần tử thay thế xuống theo chiều cao cây.'],
+    ['Which operation is O(1) on a singly linked list with a head pointer but O(n) on an array?',
+      ['Access by index', 'Insert at the beginning', 'Binary search', 'Read the last element'], 1,
+      'Mảng phải dịch mọi phần tử; linked list chỉ đổi con trỏ head.'],
+    ['Which algorithm finds the shortest path, counted in edges, in an unweighted graph?',
+      ['Depth-first search', 'Topological sort', 'Breadth-first search', 'Binary search'], 2,
+      'BFS đi theo từng lớp nên lần đầu chạm đích là đường ít cạnh nhất.'],
+    ['What is the time complexity of this code?<br><code>for (let i = 1; i &lt; n; i *= 2) for (let j = 0; j &lt; n; j++) count++;</code>',
+      ['O(n)', 'O(n²)', 'O(log n)', 'O(n log n)'], 3,
+      'Vòng ngoài chạy log n lần (i nhân đôi), vòng trong n lần.'],
+    ['Which combination gives an LRU cache with O(1) get and put?',
+      ['Hash map and doubly linked list', 'Array and binary search', 'Two stacks', 'Binary search tree'], 0,
+      'Hash map để tra theo khoá; doubly linked list để đưa phần tử vừa dùng lên đầu và bỏ phần tử cuối trong O(1).'],
+    ['What does it mean for a sorting algorithm to be stable?',
+      ['It never uses extra memory', 'It keeps the relative order of elements with equal keys', 'It always runs in O(n log n)', 'It never throws on empty input'], 1,
+      'Quan trọng khi sắp xếp theo nhiều tiêu chí lần lượt.'],
+  ] },
+};
+/*END*/
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const start = $('quiz-start'), runBox = $('quiz-run'), result = $('quiz-result'), next = $('quiz-next');
+  let run = null, timer = null;
+
+  for (const [key, set] of Object.entries(QUIZ)) {
+    const button = document.createElement('button');
+    button.className = 'btn';
+    button.type = 'button';
+    button.textContent = set.title;
+    button.addEventListener('click', () => begin(key));
+    start.append(button);
+  }
+
+  function begin(key) {
+    const set = QUIZ[key];
+    run = { set, index: 0, answers: [], pick: null, end: Date.now() + set.minutes * 60000 };
+    start.hidden = true; result.hidden = true; runBox.hidden = false;
+    timer = setInterval(tick, 500);
+    show();
+  }
+
+  function tick() {
+    const left = Math.max(0, run.end - Date.now());
+    const seconds = Math.ceil(left / 1000);
+    $('quiz-meta').textContent = run.set.title + ' · Câu ' + (run.index + 1) + '/' + run.set.items.length +
+      ' · Còn ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (left === 0) finish();
+  }
+
+  function show() {
+    const [question, options] = run.set.items[run.index];
+    run.pick = null;
+    next.disabled = true;
+    next.textContent = run.index === run.set.items.length - 1 ? 'Nộp bài' : 'Câu tiếp';
+    $('quiz-question').innerHTML = question;
+    const box = $('quiz-options');
+    box.replaceChildren();
+    options.forEach((text, i) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'quiz-option';
+      input.addEventListener('change', () => { run.pick = i; next.disabled = false; });
+      label.append(input, text);
+      box.append(label);
+    });
+    tick();
+  }
+
+  next.addEventListener('click', () => {
+    run.answers.push(run.pick);
+    run.index++;
+    if (run.index === run.set.items.length) finish(); else show();
+  });
+
+  function finish() {
+    clearInterval(timer);
+    const items = run.set.items;
+    const score = items.filter((item, i) => run.answers[i] === item[2]).length;
+    let html = '<p><b>' + run.set.title + ': đúng ' + score + '/' + items.length + '</b>' +
+      (run.answers.length < items.length ? ' (hết giờ, các câu chưa làm tính là sai)' : '') + '</p><ol>';
+    items.forEach(([question, options, correct, why], i) => {
+      const picked = run.answers[i];
+      html += '<li>' + question + '<br>' +
+        (picked === correct ? '<span class="right">Đúng.</span> ' : '<span class="wrong">Sai.</span> ') +
+        'Đáp án: <b>' + escapeHtml(options[correct]) + '</b>' +
+        (picked != null && picked !== correct ? ' (bạn chọn: ' + escapeHtml(options[picked]) + ')' : '') +
+        '<br>' + why + '</li>';
+    });
+    result.innerHTML = html + '</ol>';
+    runBox.hidden = true; result.hidden = false; start.hidden = false;
+    run = null;
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  }
+})();
+
+// Progress: checked topic keys are kept in localStorage.
+(function () {
+  const KEY = 'momo-ta:done';
+  const boxes = [...document.querySelectorAll('input[data-k]')];
+  const out = document.getElementById('progress');
+  let done = new Set();
+  try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { /* storage unavailable: progress is not kept */ }
+  const render = () => { out.textContent = 'Đã nắm ' + boxes.filter((b) => b.checked).length + '/' + boxes.length; };
+  boxes.forEach((box) => {
+    box.checked = done.has(box.dataset.k);
+    box.addEventListener('change', () => {
+      if (box.checked) done.add(box.dataset.k); else done.delete(box.dataset.k);
+      try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) { /* ignore */ }
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

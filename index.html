@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Lịch ôn vòng kỹ thuật theo ngày</title>
+<style>
+/* Tokens shared with kien-thuc.html so both pages look alike. */
+:root {
+  --bg: #faf9f5; --surface: #ffffff; --sunken: #f1efe8; --text: #1c1e24; --muted: #565e6c;
+  --line: #e3e0d8; --control: #878377;
+  --accent: #4338ca; --accent-soft: #eef0ff; --accent-line: #c3c8f5;
+  --ok: #166b3a; --ok-soft: #e4f3e9; --again: #8f4a06; --again-soft: #fbefd9;
+  --code-bg: #f4f2ec;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --top: 52px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101216; --surface: #181b21; --sunken: #1f232b; --text: #e8eaee; --muted: #a6adba;
+    --line: #2a2f39; --control: #747c8c;
+    --accent: #aab4ff; --accent-soft: #232848; --accent-line: #3d4585;
+    --ok: #7ad9a3; --ok-soft: #152e1f; --again: #f0b865; --again-soft: #33260f;
+    --code-bg: #14171c;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--top) + 12px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--sans); }
+h1, h2, h3 { line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.375rem; margin-top: 32px; }
+h3 { font-size: 1rem; margin-top: 20px; }
+p { margin: .6em 0; }
+a { color: var(--accent); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+.top {
+  position: sticky; top: 0; z-index: 10; min-height: var(--top); padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.top h1 { font-size: 1rem; margin-right: auto; }
+.top .progress { font-weight: 600; color: var(--ok); font-variant-numeric: tabular-nums; }
+.top .countdown { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 80px; }
+
+.days-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+.days-nav a {
+  display: block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); text-decoration: none; font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+.days-nav a.today { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.days-nav a.complete { border-color: var(--ok); color: var(--ok); }
+
+.note { margin: 12px 0; padding: 10px 14px; border-left: 4px solid var(--again); background: var(--again-soft); border-radius: 0 8px 8px 0; }
+
+details { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+summary { padding: 10px 14px; font-weight: 600; cursor: pointer; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details > div { padding: 4px 14px 12px; }
+
+details.day { margin-top: 14px; border-radius: 12px; background: var(--surface); }
+details.day > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 16px; font-size: 1.0625rem; }
+details.day > summary { list-style: none; }
+details.day > summary::-webkit-details-marker { display: none; }
+details.day > summary::before { content: "\25B8"; color: var(--muted); }
+details.day[open] > summary::before { content: "\25BE"; }
+details.day > summary .date { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+details.day > summary .count { margin-left: auto; font-size: .875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+details.day > div { padding: 4px 16px 16px; }
+details.day.today { border-color: var(--accent); border-width: 2px; }
+details.day.complete > summary .count { color: var(--ok); }
+.meta { color: var(--muted); font-size: .9375rem; }
+
+.tasks { list-style: none; padding: 0; margin: 8px 0; }
+.tasks li { margin: 0; border-bottom: 1px solid var(--line); }
+.tasks li:last-child { border-bottom: 0; }
+.tasks label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.tasks input { flex: none; width: 18px; height: 18px; margin-top: .2em; accent-color: var(--ok); }
+.tasks label:has(input:checked) > span { color: var(--muted); }
+
+pre { margin: 10px 0; padding: 12px 14px; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 400 .85rem/1.55 var(--mono); tab-size: 2; }
+code { font: 400 .9em var(--mono); background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+.table { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
+th, td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+ul, ol { padding-left: 1.3em; margin: .5em 0; }
+li { margin: .2em 0; }
+ol.mcq > li { margin: .7em 0; }
+ol.opts { list-style: upper-alpha; }
+textarea { width: 100%; min-height: 180px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: 400 .9375rem/1.5 var(--sans); }
+@media (max-width: 520px) { :root { --top: 80px; } }
+@media print { .top, .days-nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Lịch ôn vòng kỹ thuật</h1>
+  <a href="kien-thuc.html">Trang kiến thức</a>
+  <span class="countdown" id="countdown"></span>
+  <span class="progress" id="progress" aria-live="polite"></span>
+</div>
+<div class="wrap">
+
+<ul class="days-nav" id="days-nav" aria-label="Các ngày"></ul>
+
+<h2>Biết gì về bài thi</h2>
+<ul>
+  <li><b>Theo email mời:</b> thi tại chỗ lúc 15:15 thứ Năm 07/01/2027, làm trên giấy (mang bút chì, tẩy, bút bi). Vòng này có hai bài: bài kiểm tra kỹ thuật, rồi phỏng vấn kỹ thuật cho người qua bài kiểm tra.</li>
+  <li><b>Theo tin tuyển dụng:</b> cần vững OOP, cấu trúc dữ liệu và giải thuật, database cơ bản, thạo ít nhất một ngôn ngữ, hiểu HTTP, REST, JSON. Điểm cộng: Linux, Docker, hệ phân tán, vẽ sơ đồ (sequence, flow, ERD), dùng AI có kiểm chứng.</li>
+  <li><b>Theo một review mùa 2025</b>, chưa kiểm chứng được hết (chi tiết ở <a href="kien-thuc.html#tong-quan">trang kiến thức</a>): bốn phần gồm sửa lỗi code, trắc nghiệm Clean Code, trắc nghiệm REST API, trắc nghiệm giải thuật.</li>
+</ul>
+<div class="note">Nội dung đề năm nay không được công bố. Lịch dưới đây phủ cả ba nguồn trên; hai đề thử là do trang này soạn, không phải đề thật.</div>
+<p class="meta">Mỗi ngày có danh sách việc; tick vào là trình duyệt này lưu lại (không đồng bộ giữa điện thoại và máy tính). Bài tập viết tay làm bằng giấy và bút, bấm giờ, không dùng IDE.</p>
+
+<h2>Nhịp một ngày</h2>
+<p>Lịch tính cho khoảng 5 đến 6 giờ tập trung mỗi ngày.</p>
+<div class="table"><table>
+  <tr><th>Buổi</th><th>Thời lượng</th><th>Làm gì</th></tr>
+  <tr><td>Sáng</td><td>2,5 đến 3 giờ</td><td>20 phút đầu làm lại bài sai của hôm trước, rồi viết code tay bấm giờ</td></tr>
+  <tr><td>Chiều</td><td>2 đến 2,5 giờ</td><td>Lý thuyết của ngày đó và bộ trắc nghiệm bấm giờ</td></tr>
+  <tr><td>Tối</td><td>30 đến 45 phút</td><td>Viết lại các bài sai trong ngày, đọc Sổ lỗi</td></tr>
+</table></div>
+<p>Hai đề thử (03/01 và 06/01) làm lúc 15:15, đúng giờ của bài thi thật.</p>
+
+<h2>Lịch 11 ngày</h2>
+
+<!-- ============================================================ -->
+<details class="day" id="d0" data-date="2026-12-28">
+<summary><span class="date">T2 28/12</span><span>Khởi động: làm quen với viết code trên giấy</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 2 giờ, phần còn lại của hôm nay. Mục tiêu: xong thủ tục, chốt ngôn ngữ, viết tay được hai bài dễ.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d0-form"><span>Điền form xác nhận tham dự trong email mời (hạn 10:00 thứ Tư 30/12).</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-supplies"><span>Chuẩn bị bút chì, tẩy, bút bi và một xấp giấy A4 để luyện từ hôm nay.</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-lang"><span>Chốt một ngôn ngữ để viết tay và giữ nguyên tới ngày thi (xem "Chọn ngôn ngữ nào" bên dưới).</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-overview"><span>Đọc <a href="kien-thuc.html#tong-quan">Tổng quan và thứ tự ôn</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-process"><span>Đọc <a href="kien-thuc.html#js-process">Quy trình giải một bài</a> và <a href="kien-thuc.html#js-complexity">Ước lượng độ phức tạp từ ràng buộc</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-paper"><span>Đọc "Cách viết code trên giấy" bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d0-practice"><span>Viết tay, mỗi bài 15 phút: <a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">1. Two Sum</a> và <a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">20. Valid Parentheses</a>. Dò tay bằng một ví dụ, ghi độ phức tạp, rồi mới gõ lại vào LeetCode để kiểm tra.</span></label></li>
+</ul>
+
+<details><summary>Cách viết code trên giấy</summary><div>
+<ol>
+  <li>Viết 3 đến 4 dòng ý tưởng trước (dùng cấu trúc gì, duyệt thế nào, độ phức tạp), rồi mới viết code. Người chấm đọc được ý tưởng ngay cả khi code còn lỗi nhỏ.</li>
+  <li>Viết bằng bút chì, cách dòng rộng và chừa lề trái để chèn dòng khi sửa.</li>
+  <li>Tách hàm phụ khi thân hàm dài quá nửa trang; ghi tên hàm phụ trước, viết thân sau.</li>
+  <li>Viết xong thì dò tay: kẻ bảng giá trị của từng biến qua mỗi vòng lặp, với một ví dụ thường và một trường hợp biên (rỗng, một phần tử).</li>
+  <li>Ghi độ phức tạp thời gian và bộ nhớ ở cuối bài.</li>
+  <li>Quên tên hàm thư viện thì viết tên gần đúng và ghi chú giả định, ví dụ "sort tăng dần, O(n log n)". Lỗi cú pháp nhỏ thường được bỏ qua, lỗi logic thì không.</li>
+</ol>
+</div></details>
+
+<details><summary>Chọn ngôn ngữ nào</summary><div>
+<p>Chọn ngôn ngữ bạn viết được mà không cần gợi ý của IDE. Theo review mùa 2025, phần code cho chọn ngôn ngữ; năm nay chưa rõ.</p>
+<ul>
+  <li><b>JavaScript/TypeScript:</b> hợp lý nếu đó là ngôn ngữ bạn viết hằng ngày. Template trong trang kiến thức đều bằng JavaScript.</li>
+  <li><b>Java:</b> các tin tuyển backend của MoMo ghi Java và Kotlin, nên viết được Java là điểm cộng. Bảng cú pháp bên dưới đủ cho các bài thuật toán.</li>
+</ul>
+<p>Dù chọn ngôn ngữ nào để viết tay, vẫn ôn lý thuyết Java ở ngày 30/12 vì câu trắc nghiệm OOP hay dùng Java làm ví dụ.</p>
+</div></details>
+
+<details><summary>Bảng cú pháp Java cho bài viết tay</summary><div>
+<pre>int[] a = new int[n];
+Arrays.sort(a);                                   // ascending, O(n log n)
+
+List&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+list.add(x);  list.get(i);  list.size();
+list.sort((p, q) -&gt; Integer.compare(p, q));       // avoid p - q: it can overflow
+
+Map&lt;String, Integer&gt; count = new HashMap&lt;&gt;();
+count.put(key, count.getOrDefault(key, 0) + 1);
+count.containsKey(key);
+for (Map.Entry&lt;String, Integer&gt; e : count.entrySet()) { e.getKey(); e.getValue(); }
+
+Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+seen.add(x);  seen.contains(x);
+
+Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+stack.push(x);  stack.pop();  stack.peek();  stack.isEmpty();
+
+Queue&lt;Integer&gt; queue = new ArrayDeque&lt;&gt;();
+queue.offer(x);  queue.poll();  queue.peek();
+
+PriorityQueue&lt;Integer&gt; minHeap = new PriorityQueue&lt;&gt;();
+PriorityQueue&lt;Integer&gt; maxHeap = new PriorityQueue&lt;&gt;(Comparator.reverseOrder());
+
+StringBuilder sb = new StringBuilder();
+sb.append(c);  sb.toString();
+s.length();  s.charAt(i);  s.substring(from, to);  s.toCharArray();</pre>
+<p>Mảng dùng <code>a.length</code>, chuỗi dùng <code>s.length()</code>, collection dùng <code>list.size()</code>. So sánh chuỗi bằng <code>equals</code>, không dùng <code>==</code>.</p>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d1" data-date="2026-12-29">
+<summary><span class="date">T3 29/12</span><span>Giải thuật 1: mảng, chuỗi, hash map, tìm kiếm</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 đến 6 giờ. Mục tiêu: thuộc các bảng lý thuyết và viết tay được ba mẫu cơ bản.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d1-theory"><span><a href="kien-thuc.html#dsa-theory">Lý thuyết cho trắc nghiệm</a>: che bảng lại và tự viết ra giấy bảng các thuật toán sắp xếp.</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-hash"><span><a href="kien-thuc.html#dsa-hash">Hash map và Set</a>, <a href="kien-thuc.html#dsa-two-pointers">Two pointers</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-window"><span><a href="kien-thuc.html#dsa-window">Sliding window</a>, <a href="kien-thuc.html#dsa-prefix">Prefix sum và Kadane</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-bs"><span><a href="kien-thuc.html#dsa-binary-search">Binary search</a>: viết tay template, tự giải thích điều kiện dừng và cách cập nhật hai đầu.</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-practice"><span>Viết tay ba bài: <a href="https://leetcode.com/problems/valid-anagram/" target="_blank" rel="noopener">242. Valid Anagram</a> (10 phút), <a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" target="_blank" rel="noopener">167. Two Sum II</a> (15 phút), <a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">3. Longest Substring Without Repeating Characters</a> (25 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-redo"><span>Bài nào sai: ghi lỗi vào <a href="#so-loi">Sổ lỗi</a>, rồi viết lại lần hai không nhìn lời giải.</span></label></li>
+  <li><label><input type="checkbox" data-k="d1-more"><span>Làm thêm: ba bài nữa, chọn trong danh sách "Bài luyện" của các mục hôm nay; viết tay trước, rồi gõ lại bằng ngôn ngữ đã chọn và chạy thử.</span></label></li>
+</ul>
+<h3>Tự kiểm tra cuối ngày (trả lời không nhìn tài liệu)</h3>
+<ul>
+  <li>Thuật toán sắp xếp nào ổn định? Trường hợp xấu nhất của quick sort là gì và khi nào xảy ra?</li>
+  <li>Dấu hiệu nào cho biết bài dùng sliding window, dấu hiệu nào dùng prefix sum?</li>
+  <li>Hash map tra cứu trung bình O(1), vậy khi nào nó chậm đi?</li>
+</ul>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d2" data-date="2026-12-30">
+<summary><span class="date">T4 30/12</span><span>OOP, Java core, Clean Code</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 đến 6 giờ. Mục tiêu: nhìn một đoạn code là gọi được tên vấn đề; trả lời được các câu Java nền tảng.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d2-form"><span>Trước 10:00: kiểm tra lại đã gửi form xác nhận tham dự.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-oop"><span><a href="kien-thuc.html#oop-pillars">Bốn tính chất OOP</a> và <a href="kien-thuc.html#oop-solid">SOLID, design pattern</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-java"><span>"Java core: 14 câu hay hỏi" bên dưới: trả lời thành tiếng trước khi đọc đáp án.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-output"><span>Làm "Sáu bài đoán output Java" bên dưới, viết đáp án ra giấy trước.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-cc"><span>Clean Code: <a href="kien-thuc.html#cc-basics">đặt tên, hàm, điều kiện</a>, <a href="kien-thuc.html#cc-solid">nhận ra vi phạm SOLID</a>, <a href="kien-thuc.html#cc-errors-tests">xử lý lỗi và unit test</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-quiz"><span>Làm bộ <a href="kien-thuc.html#trac-nghiem">trắc nghiệm bấm giờ</a> "Clean Code &amp; Best Practices" (10 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-write"><span>Viết tay class <code>Money</code> bất biến (số tiền, loại tiền) có <code>add</code>, <code>equals</code>, <code>hashCode</code>; so với lời giải bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d2-more"><span>Làm thêm: gõ và chạy thật sáu bài đoán output cùng class <code>Money</code> bằng Java; viết tay lại một bài giải thuật đã sai hôm qua.</span></label></li>
+</ul>
+
+<details><summary>Java core: 14 câu hay hỏi</summary><div>
+<details><summary>1. <code>==</code> khác <code>equals()</code> thế nào?</summary><div>
+<p>Với kiểu nguyên thuỷ, <code>==</code> so giá trị. Với đối tượng, <code>==</code> so hai tham chiếu có trỏ cùng một đối tượng không; <code>equals()</code> so nội dung nếu class đã override (String, Integer và các <code>List</code>, <code>Set</code>, <code>Map</code> đều đã override; <code>ArrayDeque</code>, <code>PriorityQueue</code> và mảng thì không, so mảng bằng <code>Arrays.equals</code>). Class tự viết mà không override thì <code>equals()</code> hoạt động như <code>==</code>.</p>
+</div></details>
+<details><summary>2. Vì sao override <code>equals</code> thì phải override <code>hashCode</code>?</summary><div>
+<p>Quy ước: hai đối tượng <code>equals</code> nhau phải có cùng <code>hashCode</code>. HashMap và HashSet dùng <code>hashCode</code> để chọn bucket rồi mới gọi <code>equals</code> trong bucket đó. Thiếu <code>hashCode</code> thì hai đối tượng bằng nhau có hash khác nhau: chúng thường rơi vào hai bucket khác nhau, và kể cả khi trùng bucket thì HashMap so hash trước khi gọi <code>equals</code>, nên <code>contains</code> hay <code>get</code> không tìm thấy.</p>
+</div></details>
+<details><summary>3. HashMap hoạt động thế nào bên trong?</summary><div>
+<p>Một mảng các bucket. Vị trí bucket tính từ <code>hashCode()</code> của key. Các key trùng bucket được nối thành danh sách liên kết; từ Java 8, bucket vượt quá 8 phần tử (và mảng có từ 64 bucket) được chuyển thành cây đỏ đen. Mặc định 16 bucket, hệ số tải 0,75: khi số phần tử vượt 75% số bucket thì mảng tăng gấp đôi và các phần tử được phân bố lại.</p>
+<p><code>get</code> và <code>put</code> trung bình O(1); xấu nhất O(log n) với bucket dạng cây. HashMap không an toàn với nhiều luồng (dùng <code>ConcurrentHashMap</code>), không giữ thứ tự (cần thứ tự chèn thì <code>LinkedHashMap</code>, cần sắp theo key thì <code>TreeMap</code>), cho phép một key <code>null</code>.</p>
+</div></details>
+<details><summary>4. ArrayList khác LinkedList thế nào?</summary><div>
+<p>ArrayList là mảng động: đọc theo chỉ số O(1), thêm cuối O(1) trung bình, chèn hoặc xoá ở giữa O(n) vì phải dời phần tử. LinkedList là danh sách liên kết đôi: đọc theo chỉ số O(n), thêm và xoá ở hai đầu O(1). Trên thực tế gần như luôn chọn ArrayList; cần hàng đợi hoặc ngăn xếp thì dùng <code>ArrayDeque</code>.</p>
+</div></details>
+<details><summary>5. Vì sao String bất biến? StringBuilder khác StringBuffer?</summary><div>
+<p>String bất biến nên chia sẻ được an toàn giữa các luồng, dùng làm key của HashMap được (hash không đổi), và cho phép string pool: các literal giống nhau dùng chung một đối tượng. Hệ quả: nối chuỗi bằng <code>+</code> trong vòng lặp tạo chuỗi mới mỗi lần, tổng cộng O(n²). <code>StringBuilder</code> sửa tại chỗ và không đồng bộ; <code>StringBuffer</code> giống vậy nhưng các phương thức có <code>synchronized</code> nên chậm hơn.</p>
+</div></details>
+<details><summary>6. Interface khác abstract class trong Java thế nào?</summary><div>
+<p>Một class chỉ <code>extends</code> được một class nhưng <code>implements</code> được nhiều interface. Abstract class có thể có trường dữ liệu của đối tượng và constructor; interface thì không (trường trong interface luôn là <code>public static final</code>). Từ Java 8, interface có thể có phương thức <code>default</code> và <code>static</code> kèm thân hàm. Dùng interface để mô tả một khả năng; dùng abstract class khi các lớp con chia sẻ trạng thái và code chung.</p>
+</div></details>
+<details><summary>7. Overloading khác overriding; phương thức <code>static</code> có override được không?</summary><div>
+<p>Overloading: cùng tên, khác danh sách tham số, trình biên dịch chọn lúc biên dịch. Overriding: lớp con viết lại phương thức cùng chữ ký của lớp cha, phương thức được chọn lúc chạy theo kiểu thật của đối tượng. Phương thức <code>static</code> không override được; lớp con khai báo trùng tên chỉ che (hide) nó, và lời gọi được quyết định theo kiểu khai báo của biến.</p>
+</div></details>
+<details><summary>8. Checked và unchecked exception khác nhau thế nào? <code>finally</code> chạy khi nào?</summary><div>
+<p>Checked exception (<code>IOException</code>, <code>SQLException</code>) phải được bắt hoặc khai báo bằng <code>throws</code>, trình biên dịch kiểm tra. Unchecked exception là <code>RuntimeException</code> và lớp con (<code>NullPointerException</code>, <code>IllegalArgumentException</code>, <code>ArrayIndexOutOfBoundsException</code>), thường do lỗi lập trình. <code>Error</code> và lớp con (<code>OutOfMemoryError</code>, <code>StackOverflowError</code>) cũng là unchecked; đó là sự cố của JVM, không nên bắt. Mọi <code>Throwable</code> còn lại là checked.</p>
+<p><code>finally</code> luôn chạy, kể cả khi <code>try</code> có <code>return</code> hoặc ném exception; chỉ không chạy khi JVM dừng (<code>System.exit</code>). Tài nguyên cần đóng thì dùng try-with-resources.</p>
+</div></details>
+<details><summary>9. <code>final</code>, <code>finally</code>, <code>finalize</code>; <code>static</code> nghĩa là gì?</summary><div>
+<p><code>final</code>: biến không gán lại được (đối tượng nó trỏ tới vẫn có thể bị sửa), phương thức không override được, class không kế thừa được. <code>finally</code>: khối luôn chạy sau <code>try</code>. <code>finalize</code>: phương thức GC từng gọi trước khi thu hồi đối tượng, đã bị loại bỏ dần, không dùng. <code>static</code>: thành viên thuộc về class, không thuộc về từng đối tượng; phương thức static không truy cập được <code>this</code>.</p>
+</div></details>
+<details><summary>10. Java truyền tham số theo giá trị hay tham chiếu?</summary><div>
+<p>Luôn theo giá trị. Với đối tượng, giá trị được sao chép là tham chiếu. Vì vậy sửa nội dung đối tượng bên trong hàm thì bên ngoài thấy; còn gán tham số sang đối tượng khác thì bên ngoài không đổi.</p>
+</div></details>
+<details><summary>11. Kiểu nguyên thuỷ và wrapper; autoboxing có bẫy gì?</summary><div>
+<p>Tám kiểu nguyên thuỷ (<code>int</code>, <code>long</code>, <code>double</code>, <code>boolean</code>, ...) lưu giá trị trực tiếp; wrapper (<code>Integer</code>, <code>Long</code>, ...) là đối tượng, dùng được trong collection và có thể <code>null</code>. Bẫy: so hai <code>Integer</code> bằng <code>==</code> là so tham chiếu, chỉ "đúng tình cờ" trong khoảng -128 đến 127 vì Java cache các giá trị đó; mở hộp một <code>Integer</code> đang <code>null</code> ném <code>NullPointerException</code>.</p>
+</div></details>
+<details><summary>12. Stack và heap của JVM; garbage collector làm gì?</summary><div>
+<p>Mỗi luồng có một stack chứa các lời gọi hàm, biến cục bộ và tham chiếu. Đối tượng nằm trên heap dùng chung. GC tự thu hồi các đối tượng không còn đường tham chiếu nào tới từ các gốc (biến cục bộ đang sống, biến static). Vẫn rò rỉ bộ nhớ được nếu giữ tham chiếu không cần nữa, ví dụ một collection static chỉ thêm mà không xoá.</p>
+</div></details>
+<details><summary>13. <code>synchronized</code>, <code>volatile</code>, <code>AtomicInteger</code> dùng khi nào?</summary><div>
+<p><code>count++</code> gồm ba bước đọc, cộng, ghi nên hai luồng chạy đồng thời có thể làm mất một lần tăng. <code>synchronized</code> cho mỗi lúc một luồng vào đoạn code. <code>volatile</code> chỉ đảm bảo luồng khác thấy giá trị mới nhất, không làm <code>count++</code> thành nguyên tử. <code>AtomicInteger.incrementAndGet()</code> tăng nguyên tử mà không cần khoá. Chạy việc song song thì dùng <code>ExecutorService</code> thay vì tự tạo <code>Thread</code>.</p>
+</div></details>
+<details><summary>14. Bốn mức truy cập; JDK, JRE, JVM khác nhau thế nào?</summary><div>
+<p><code>private</code>: trong class. Không ghi gì (package-private): trong cùng package. <code>protected</code>: cùng package và các lớp con. <code>public</code>: mọi nơi.</p>
+<p>JVM chạy bytecode. JRE là JVM kèm thư viện chuẩn, đủ để chạy chương trình. JDK là JRE kèm công cụ phát triển như trình biên dịch <code>javac</code>. Mã nguồn <code>.java</code> được biên dịch thành bytecode <code>.class</code>, chạy được trên mọi hệ điều hành có JVM.</p>
+</div></details>
+</div></details>
+
+<details><summary>Sáu bài đoán output Java</summary><div>
+<pre>// 1
+String a = "pay";
+String b = "pay";
+String c = new String("pay");
+System.out.println(a == b);
+System.out.println(a == c);
+System.out.println(a.equals(c));
+
+// 2
+Integer x = 127, y = 127, p = 128, q = 128;
+System.out.println(x == y);
+System.out.println(p == q);
+
+// 3
+class Animal {
+    void speak() { System.out.println("..."); }
+    static void kind() { System.out.println("animal"); }
+}
+class Dog extends Animal {
+    @Override void speak() { System.out.println("woof"); }
+    static void kind() { System.out.println("dog"); }
+}
+Animal pet = new Dog();
+pet.speak();
+pet.kind();
+
+// 4
+static int f() {
+    try { return 1; }
+    finally { System.out.println("finally"); }
+}
+System.out.println(f());
+
+// 5
+static void change(int[] arr, int n) {
+    arr[0] = 99;
+    n = 99;
+    arr = new int[] { 7 };
+}
+int[] data = { 1 };
+int n = 1;
+change(data, n);
+System.out.println(data[0] + " " + n);
+
+// 6
+class Point {
+    final int x, y;
+    Point(int x, int y) { this.x = x; this.y = y; }
+    @Override public boolean equals(Object o) {
+        return o instanceof Point &amp;&amp; ((Point) o).x == x &amp;&amp; ((Point) o).y == y;
+    }
+}
+Set&lt;Point&gt; points = new HashSet&lt;&gt;();
+points.add(new Point(1, 2));
+System.out.println(points.contains(new Point(1, 2)));</pre>
+<details><summary>Đáp án</summary><div>
+<ol>
+  <li><code>true</code>, <code>false</code>, <code>true</code>. Hai literal dùng chung một đối tượng trong string pool; <code>new String</code> tạo đối tượng mới.</li>
+  <li><code>true</code>, <code>false</code>. Java cache <code>Integer</code> từ -128 đến 127; 128 là hai đối tượng khác nhau.</li>
+  <li><code>woof</code>, <code>animal</code>. Phương thức thường chọn theo kiểu thật (Dog); phương thức static chọn theo kiểu khai báo (Animal).</li>
+  <li>In <code>finally</code> rồi in <code>1</code>. Khối <code>finally</code> chạy trước khi hàm trả về.</li>
+  <li><code>99 1</code>. Sửa phần tử của mảng thì bên ngoài thấy; gán lại <code>n</code> và gán <code>arr</code> sang mảng mới chỉ đổi bản sao cục bộ.</li>
+  <li><code>false</code>. Class override <code>equals</code> nhưng không override <code>hashCode</code>, nên hai điểm bằng nhau có hash khác nhau; HashSet so hash trước khi gọi <code>equals</code> (và thường tìm ở bucket khác) nên không tìm thấy.</li>
+</ol>
+</div></details>
+</div></details>
+
+<details><summary>Lời giải: class <code>Money</code></summary><div>
+<pre>public final class Money {
+    private final long amount;      // in the smallest unit, never double
+    private final String currency;
+
+    public Money(long amount, String currency) {
+        if (currency == null) throw new IllegalArgumentException("currency is required");
+        this.amount = amount;
+        this.currency = currency;
+    }
+
+    public Money add(Money other) {
+        if (!currency.equals(other.currency)) throw new IllegalArgumentException("currency mismatch");
+        return new Money(Math.addExact(amount, other.amount), currency);
+    }
+
+    @Override public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Money)) return false;
+        Money m = (Money) o;
+        return amount == m.amount &amp;&amp; currency.equals(m.currency);
+    }
+
+    @Override public int hashCode() { return Objects.hash(amount, currency); }
+}</pre>
+<p>Các điểm người chấm tìm: class và trường đều <code>final</code>, không có setter, <code>add</code> trả về đối tượng mới, <code>equals</code> đi cùng <code>hashCode</code>, tiền không dùng <code>double</code> (sai số làm tròn) mà dùng số nguyên theo đơn vị nhỏ nhất hoặc <code>BigDecimal</code>.</p>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d3" data-date="2026-12-31">
+<summary><span class="date">T5 31/12</span><span>SQL và database</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 đến 6 giờ. Mục tiêu: viết tay được truy vấn có JOIN, GROUP BY, window function; giải thích được transaction và khoá.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d3-order"><span>Thuộc thứ tự xử lý logic của một câu SELECT và bảng các loại JOIN (bên dưới).</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-sql"><span><a href="kien-thuc.html#db-sql">Bảy câu truy vấn</a>: viết tay từng câu ra giấy rồi mới mở đáp án.</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-index"><span><a href="kien-thuc.html#db-index">Index</a>: được gì, mất gì, khi nào không được dùng.</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-tx"><span><a href="kien-thuc.html#db-transaction">Transaction, ACID, isolation, khoá</a>: tự vẽ lại bảng mức isolation và hiện tượng mỗi mức chặn.</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-design"><span><a href="kien-thuc.html#db-design">Thiết kế và các câu hỏi khác</a>: chuẩn hoá, N+1, SQL và NoSQL.</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-erd"><span>Vẽ tay ERD cho một ví điện tử đơn giản theo "Vẽ ERD" bên dưới (15 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d3-more"><span>Làm thêm: tạo bảng mẫu trong SQLite hoặc PostgreSQL và chạy bảy câu truy vấn vừa viết tay; viết tay hai bài giải thuật trong danh sách "Bài luyện" để giữ nhịp.</span></label></li>
+</ul>
+
+<details><summary>Thứ tự xử lý logic của SELECT và các loại JOIN</summary><div>
+<p><code>FROM</code> và <code>JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> (kể cả window function) → <code>DISTINCT</code> → <code>ORDER BY</code> → <code>LIMIT</code>.</p>
+<p>Từ thứ tự này suy ra: <code>WHERE</code> không dùng được hàm gộp như <code>SUM</code> (chưa nhóm), còn <code>HAVING</code> thì được; <code>WHERE</code> không lọc được theo kết quả window function, phải bọc truy vấn con.</p>
+<div class="table"><table>
+  <tr><th>JOIN</th><th>Giữ lại</th></tr>
+  <tr><td><code>INNER JOIN</code></td><td>Chỉ các cặp dòng khớp điều kiện</td></tr>
+  <tr><td><code>LEFT JOIN</code></td><td>Mọi dòng bảng trái; không khớp thì cột bảng phải là <code>NULL</code></td></tr>
+  <tr><td><code>RIGHT JOIN</code></td><td>Mọi dòng bảng phải</td></tr>
+  <tr><td><code>FULL OUTER JOIN</code></td><td>Mọi dòng của cả hai bảng (MySQL không hỗ trợ; ghép <code>LEFT JOIN</code> và <code>RIGHT JOIN</code> bằng <code>UNION</code>)</td></tr>
+  <tr><td><code>CROSS JOIN</code></td><td>Mọi tổ hợp, số dòng là tích hai bảng</td></tr>
+</table></div>
+<p>Bẫy hay gặp: điều kiện so sánh giá trị trên cột của bảng phải (ví dụ <code>t.status = 'success'</code>) đặt ở <code>WHERE</code> sẽ loại các dòng không khớp, biến <code>LEFT JOIN</code> thành <code>INNER JOIN</code>; muốn giữ dòng không khớp thì đặt điều kiện đó trong <code>ON</code>. Ngoại lệ có chủ đích: <code>WHERE t.id IS NULL</code> để lấy đúng các dòng không khớp. So sánh với <code>NULL</code> dùng <code>IS NULL</code>, không dùng <code>= NULL</code>. <code>COUNT(*)</code> đếm dòng, <code>COUNT(cột)</code> bỏ qua <code>NULL</code>.</p>
+</div></details>
+
+<details><summary>Vẽ ERD</summary><div>
+<p>Một ERD cần: tên thực thể, thuộc tính, khoá chính (PK), khoá ngoại (FK), và quan hệ kèm bản số (1-1, 1-N, N-N). Quan hệ N-N phải tách thành một bảng trung gian chứa hai khoá ngoại.</p>
+<p>Đề luyện: ví điện tử có người dùng, mỗi người một hoặc nhiều ví, giao dịch chuyển tiền từ ví này sang ví khác. Tự vẽ rồi so với gợi ý:</p>
+<pre>users        (id PK, name, phone UNIQUE, created_at)
+wallets      (id PK, user_id FK -&gt; users.id, balance, currency)
+transactions (id PK, from_wallet_id FK -&gt; wallets.id, to_wallet_id FK -&gt; wallets.id,
+              amount, status, idempotency_key UNIQUE, created_at)
+
+users 1 --- N wallets
+wallets 1 --- N transactions (as sender), wallets 1 --- N transactions (as receiver)</pre>
+<p>Câu hỏi người chấm hay hỏi tiếp: vì sao số tiền là số nguyên, vì sao cần <code>idempotency_key</code> có ràng buộc <code>UNIQUE</code>, index nào cần cho màn hình "lịch sử giao dịch của một ví".</p>
+</div></details>
+
+<h3>Tự kiểm tra cuối ngày</h3>
+<ul>
+  <li>Hai request cùng trừ tiền một ví: nêu ba cách để số dư không âm.</li>
+  <li>Mức isolation mặc định của PostgreSQL và của MySQL InnoDB là gì?</li>
+  <li>Index trên <code>(user_id, created_at)</code> có giúp truy vấn chỉ lọc theo <code>created_at</code> không? Vì sao?</li>
+</ul>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d4" data-date="2027-01-01">
+<summary><span class="date">T6 01/01</span><span>Giải thuật 2: stack, cây, đồ thị, heap, quy hoạch động</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 6 giờ, chia hai buổi. Mục tiêu: nhận ra mẫu của bài trong hai phút đầu.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d4-linear"><span><a href="kien-thuc.html#dsa-stack">Stack và monotonic stack</a>, <a href="kien-thuc.html#dsa-linked-list">Linked list</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-tree"><span><a href="kien-thuc.html#dsa-tree">Cây nhị phân: DFS và BFS</a>, <a href="kien-thuc.html#dsa-graph">Đồ thị</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-heap"><span><a href="kien-thuc.html#dsa-heap">Heap</a>, <a href="kien-thuc.html#dsa-greedy">Greedy và bài toán khoảng</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-dp"><span><a href="kien-thuc.html#dsa-dp">Quy hoạch động</a>, <a href="kien-thuc.html#dsa-backtracking">Backtracking</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-practice"><span>Viết tay bốn bài: <a href="https://leetcode.com/problems/reverse-linked-list/" target="_blank" rel="noopener">206. Reverse Linked List</a> (10 phút), <a href="https://leetcode.com/problems/binary-tree-level-order-traversal/" target="_blank" rel="noopener">102. Binary Tree Level Order Traversal</a> (20 phút), <a href="https://leetcode.com/problems/number-of-islands/" target="_blank" rel="noopener">200. Number of Islands</a> (25 phút), <a href="https://leetcode.com/problems/coin-change/" target="_blank" rel="noopener">322. Coin Change</a> (30 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-quiz"><span>Làm bộ <a href="kien-thuc.html#trac-nghiem">trắc nghiệm bấm giờ</a> "Data Structures &amp; Algorithms" (10 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-extra"><span>Còn thời gian: <a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">347. Top K Frequent Elements</a>, và viết lại các bài sai của ngày 29/12.</span></label></li>
+  <li><label><input type="checkbox" data-k="d4-more"><span>Làm thêm: hai bài nữa trong danh sách "Bài luyện" của mục quy hoạch động hoặc đồ thị.</span></label></li>
+</ul>
+<h3>Tự kiểm tra cuối ngày</h3>
+<ul>
+  <li>Khi nào chọn BFS, khi nào chọn DFS? Độ phức tạp của cả hai trên đồ thị V đỉnh, E cạnh?</li>
+  <li>Heap: thêm, lấy đỉnh, xem đỉnh tốn bao nhiêu? Dựng heap từ n phần tử tốn bao nhiêu?</li>
+  <li>Bốn bước định nghĩa một bài quy hoạch động là gì? Áp vào bài Coin Change.</li>
+  <li>Phát hiện vòng trong linked list bằng cách nào mà không tốn thêm bộ nhớ?</li>
+</ul>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d5" data-date="2027-01-02">
+<summary><span class="date">T7 02/01</span><span>Sửa lỗi code, HTTP và REST, mạng, hệ điều hành, Linux, Git</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 đến 6 giờ. Mục tiêu: tìm lỗi bằng cách nghĩ ra input làm code sai; thuộc bảng method và mã trạng thái.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d5-debug"><span><a href="kien-thuc.html#debug-method">Cách tìm lỗi trong code có sẵn</a>, rồi làm <a href="kien-thuc.html#debug-exercises">Tám bài tìm lỗi</a>: ghi lỗi và cách sửa ra giấy trước khi mở đáp án.</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-http"><span><a href="kien-thuc.html#http-basics">HTTP và REST</a>: che bảng, tự viết lại bảng method (safe, idempotent) và các mã trạng thái.</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-security"><span><a href="kien-thuc.html#http-security">Xác thực và bảo mật web</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-quiz"><span>Làm bộ <a href="kien-thuc.html#trac-nghiem">trắc nghiệm bấm giờ</a> "REST API" (10 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-cs"><span><a href="kien-thuc.html#cs-os">Hệ điều hành</a>, <a href="kien-thuc.html#cs-network">Mạng</a>, <a href="kien-thuc.html#cs-git">Git</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-linux"><span>Thuộc "Lệnh Linux hay hỏi" bên dưới; gõ thử trong terminal (hai lệnh có ghi chú riêng cho macOS).</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-docker"><span>Đọc "Docker trong năm câu" bên dưới và trả lời lại không nhìn.</span></label></li>
+  <li><label><input type="checkbox" data-k="d5-more"><span>Làm thêm: viết tay hai bài giải thuật trong danh sách "Bài luyện" của một mục bạn còn yếu.</span></label></li>
+</ul>
+
+<details><summary>Lệnh Linux hay hỏi</summary><div>
+<div class="table"><table>
+  <tr><th>Việc</th><th>Lệnh</th></tr>
+  <tr><td>Xem thư mục, kể cả file ẩn và quyền</td><td><code>ls -la</code></td></tr>
+  <tr><td>Thư mục hiện tại; tạo thư mục lồng nhau</td><td><code>pwd</code>; <code>mkdir -p a/b/c</code></td></tr>
+  <tr><td>Sao chép, đổi tên hoặc di chuyển, xoá thư mục</td><td><code>cp</code> (thư mục: <code>cp -r</code>), <code>mv</code>, <code>rm -r</code></td></tr>
+  <tr><td>Xem file: toàn bộ, 20 dòng đầu, theo dõi phần mới ghi</td><td><code>cat</code>, <code>head -n 20</code>, <code>tail -f app.log</code></td></tr>
+  <tr><td>Tìm chuỗi trong file hoặc cả thư mục</td><td><code>grep -n "ERROR" app.log</code>; <code>grep -rn "TODO" src/</code></td></tr>
+  <tr><td>Đếm số dòng khớp</td><td><code>grep -c "ERROR" app.log</code></td></tr>
+  <tr><td>Tìm file theo tên</td><td><code>find . -name "*.log"</code></td></tr>
+  <tr><td>Đếm dòng của một file</td><td><code>wc -l file</code></td></tr>
+  <tr><td>Xếp hạng giá trị xuất hiện nhiều nhất</td><td><code>sort | uniq -c | sort -rn | head</code></td></tr>
+  <tr><td>Tiến trình đang chạy; theo dõi CPU và RAM</td><td><code>ps aux</code>; <code>top</code></td></tr>
+  <tr><td>Dừng tiến trình</td><td><code>kill PID</code> gửi SIGTERM (cho chương trình tự dọn dẹp); <code>kill -9 PID</code> gửi SIGKILL (dừng ngay)</td></tr>
+  <tr><td>Dung lượng đĩa; dung lượng một thư mục; bộ nhớ</td><td><code>df -h</code>; <code>du -sh dir</code>; <code>free -h</code> (macOS không có <code>free</code>: dùng <code>vm_stat</code>)</td></tr>
+  <tr><td>Cổng nào đang được nghe</td><td><code>ss -tlnp</code> (cổng TCP; cần <code>sudo</code> để thấy tiến trình của người dùng khác; macOS dùng <code>lsof -nP -iTCP -sTCP:LISTEN</code>)</td></tr>
+  <tr><td>Gọi thử một API, xem cả header</td><td><code>curl -i https://example.com/api</code></td></tr>
+  <tr><td>Đổi quyền, đổi chủ sở hữu</td><td><code>chmod 644 file</code>; <code>chown user:group file</code></td></tr>
+  <tr><td>Đăng nhập máy khác; chép file sang máy khác</td><td><code>ssh user@host</code>; <code>scp file user@host:/path</code></td></tr>
+  <tr><td>Biến môi trường</td><td><code>export NAME=value</code>; <code>echo $PATH</code></td></tr>
+</table></div>
+<p><b>Quyền:</b> đọc r = 4, ghi w = 2, chạy x = 1, cộng lại cho từng nhóm theo thứ tự chủ sở hữu, nhóm, người khác. <code>644</code> là <code>rw-r--r--</code>; <code>755</code> là <code>rwxr-xr-x</code>.</p>
+<p><b>Nối lệnh:</b> <code>a | b</code> đưa output của a làm input của b; <code>&gt;</code> ghi đè ra file, <code>&gt;&gt;</code> ghi nối; <code>2&gt;&amp;1</code> chuyển lỗi (stderr) tới nơi output (stdout) đang trỏ, nên viết sau <code>&gt;</code>, ví dụ <code>cmd &gt; out.log 2&gt;&amp;1</code>; <code>a &amp;&amp; b</code> chỉ chạy b khi a thành công.</p>
+</div></details>
+
+<details><summary>Docker trong năm câu</summary><div>
+<ul>
+  <li><b>Image và container:</b> image là bản đóng gói chỉ đọc gồm ứng dụng và mọi thứ nó cần để chạy; container là một tiến trình đang chạy từ image đó, cô lập với các tiến trình khác. Một image chạy được nhiều container.</li>
+  <li><b>Khác máy ảo:</b> container dùng chung nhân hệ điều hành của máy chủ nên khởi động nhanh và nhẹ; máy ảo chạy cả một hệ điều hành riêng.</li>
+  <li><b>Dockerfile và layer:</b> mỗi lệnh tạo một layer và được cache. Chép file khai báo thư viện rồi cài thư viện trước, chép mã nguồn sau, để sửa mã nguồn không phải cài lại thư viện.</li>
+  <li><b>Dữ liệu và cổng:</b> dữ liệu ghi trong container mất khi container bị xoá, nên database cần volume. <code>-p 8080:3000</code> nối cổng 8080 của máy chủ vào cổng 3000 của container.</li>
+  <li><b>Docker Compose:</b> một file mô tả nhiều container (ứng dụng, database, reverse proxy) cùng mạng và volume của chúng, chạy bằng một lệnh <code>docker compose up</code>.</li>
+</ul>
+</div></details>
+
+<h3>Tự kiểm tra cuối ngày</h3>
+<ul>
+  <li>Kể lại điều gì xảy ra từ lúc gõ một URL tới khi trang hiện ra.</li>
+  <li>401 khác 403; PUT khác PATCH; method nào idempotent?</li>
+  <li>Process khác thread; bốn điều kiện của deadlock.</li>
+  <li><code>chmod 640</code> nghĩa là gì? Đếm số request trả mã 500 trong <code>access.log</code> bằng một dòng lệnh.</li>
+</ul>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d6" data-date="2027-01-03">
+<summary><span class="date">CN 03/01</span><span>Đề thử 1 trên giấy và vẽ sơ đồ</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 giờ, làm đề lúc 15:15. Mục tiêu: biết mình mất điểm ở đâu khi còn bốn ngày để vá.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d6-mock"><span>Làm "Đề thử 1" bên dưới trong 75 phút: giấy và bút, không tra cứu, điện thoại để xa, làm liền một mạch.</span></label></li>
+  <li><label><input type="checkbox" data-k="d6-grade"><span>Chấm theo đáp án; ghi mọi câu sai và lý do sai vào <a href="#so-loi">Sổ lỗi</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d6-fix"><span>Ôn lại đúng những mục đã sai trong <a href="kien-thuc.html">trang kiến thức</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d6-diagram"><span>Vẽ tay một sequence diagram cho luồng đăng nhập bằng JWT (trình duyệt, API, database) theo "Vẽ sequence diagram và flowchart" bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d6-quiz"><span>Làm lại cả ba bộ <a href="kien-thuc.html#trac-nghiem">trắc nghiệm bấm giờ</a> liên tiếp (30 phút).</span></label></li>
+  <li><label><input type="checkbox" data-k="d6-flow"><span>Vẽ tay một flowchart cho thuật toán binary search, theo ghi chú flowchart trong "Vẽ sequence diagram và flowchart".</span></label></li>
+</ul>
+
+<details><summary>Đề thử 1 (75 phút)</summary><div>
+<p>Đề do trang này soạn theo các chủ đề đã biết, không phải đề thật. Bảng dùng cho câu SQL:</p>
+<pre>users (id, name, city)
+transactions (id, user_id, amount, status, created_at)   -- status: 'success' or 'failed'</pre>
+
+<h3>Phần A. Trắc nghiệm (15 phút)</h3>
+<ol class="mcq">
+  <li>Độ phức tạp trung bình của thao tác tìm một key trong hash table là:
+    <ol class="opts"><li>O(1)</li><li>O(log n)</li><li>O(n)</li><li>O(n log n)</li></ol></li>
+  <li>Thuật toán sắp xếp nào vừa ổn định (stable) vừa có trường hợp xấu nhất là O(n log n)?
+    <ol class="opts"><li>Quick sort</li><li>Heap sort</li><li>Merge sort</li><li>Selection sort</li></ol></li>
+  <li>Duyệt in-order một cây tìm kiếm nhị phân (BST) cho ra các giá trị theo thứ tự nào?
+    <ol class="opts"><li>Thứ tự chèn vào cây</li><li>Tăng dần</li><li>Giảm dần</li><li>Theo từng tầng</li></ol></li>
+  <li>Cấu trúc dữ liệu nào hợp nhất để kiểm tra một chuỗi ngoặc có hợp lệ không?
+    <ol class="opts"><li>Queue</li><li>Stack</li><li>Heap</li><li>Hash set</li></ol></li>
+  <li>Trong Java, một class có thể:
+    <ol class="opts"><li>extends nhiều class</li><li>chỉ implements được một interface</li><li>không thể vừa extends vừa implements</li><li>extends một class và implements nhiều interface</li></ol></li>
+  <li>Hàm <code>calculateFee</code> có chuỗi <code>if (type == A) ... else if (type == B) ...</code>, mỗi lần thêm loại phí mới lại phải sửa hàm này. Nguyên tắc SOLID nào bị vi phạm rõ nhất?
+    <ol class="opts"><li>Open/Closed</li><li>Liskov Substitution</li><li>Interface Segregation</li><li>Dependency Inversion</li></ol></li>
+  <li>HTTP method nào idempotent nhưng không safe?
+    <ol class="opts"><li>GET</li><li>POST</li><li>PUT</li><li>HEAD</li></ol></li>
+  <li>Người dùng đã đăng nhập gọi một API mà vai trò của họ không được phép. Mã trạng thái đúng là:
+    <ol class="opts"><li>400</li><li>401</li><li>403</li><li>404</li></ol></li>
+  <li>Phát biểu nào đúng về <code>WHERE</code> và <code>HAVING</code>?
+    <ol class="opts"><li>Hai mệnh đề thay thế được cho nhau</li><li><code>HAVING</code> lọc trước khi nhóm</li><li><code>HAVING</code> chỉ dùng được cùng <code>JOIN</code></li><li><code>WHERE</code> lọc từng dòng trước <code>GROUP BY</code>, <code>HAVING</code> lọc các nhóm sau khi gộp</li></ol></li>
+  <li>Chữ I (Isolation) trong ACID đảm bảo điều gì?
+    <ol class="opts"><li>Transaction hoặc thành công toàn bộ hoặc không thay đổi gì</li><li>Các transaction chạy đồng thời không thấy trạng thái dở dang của nhau</li><li>Dữ liệu đã commit không mất khi máy chủ sập</li><li>Mọi ràng buộc của dữ liệu luôn được giữ</li></ol></li>
+  <li>Phát biểu nào đúng về TCP và UDP?
+    <ol class="opts"><li>UDP đảm bảo các gói tới đúng thứ tự</li><li>TCP không cần thiết lập kết nối</li><li>TCP bắt tay ba bước, đảm bảo thứ tự và gửi lại gói bị mất</li><li>UDP luôn chậm hơn TCP</li></ol></li>
+  <li>Lệnh nào in ra số dòng có chứa <code>ERROR</code> trong <code>app.log</code>?
+    <ol class="opts"><li><code>grep -c ERROR app.log</code></li><li><code>cat app.log | wc -c</code></li><li><code>find ERROR app.log</code></li><li><code>tail -f app.log</code></li></ol></li>
+</ol>
+
+<h3>Phần B. Tìm lỗi (15 phút)</h3>
+<p>Mỗi đoạn có lỗi. Chỉ ra input làm nó sai, giải thích, và viết lại dòng cần sửa.</p>
+<pre>// B1. Returns the index of target in the sorted array a, or -1.
+static int search(int[] a, int target) {
+    int lo = 0, hi = a.length;
+    while (lo &lt;= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] == target) return mid;
+        if (a[mid] &lt; target) lo = mid;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+
+// B2. Removes every negative number from the list.
+static void removeNegatives(List&lt;Integer&gt; list) {
+    for (int i = 0; i &lt; list.size(); i++) {
+        if (list.get(i) &lt; 0) list.remove(i);
+    }
+}</pre>
+
+<h3>Phần C. Viết code (35 phút)</h3>
+<p><b>C1 (15 phút).</b> Cho chuỗi <code>s</code> chỉ gồm chữ cái thường. Trả về vị trí của ký tự đầu tiên chỉ xuất hiện đúng một lần trong <code>s</code>, hoặc -1 nếu không có. Ví dụ: <code>"momo"</code> trả về -1, <code>"wallet"</code> trả về 0, <code>"aabbc"</code> trả về 4.</p>
+<p><b>C2 (20 phút).</b> Cho mảng số nguyên <code>amounts</code> (có thể có số âm) và số nguyên <code>k</code>. Đếm số đoạn con liên tiếp, khác rỗng, có tổng đúng bằng <code>k</code>. Ví dụ: <code>[1, 1, 1]</code> với <code>k = 2</code> trả về 2; <code>[3, -1, 1, 2]</code> với <code>k = 2</code> trả về 3. Mảng có tới 10<sup>5</sup> phần tử.</p>
+
+<h3>Phần D. SQL (10 phút)</h3>
+<p>Viết truy vấn lấy ba người dùng có tổng số tiền giao dịch thành công lớn nhất trong tháng 12/2026, gồm id, tên và tổng tiền, xếp giảm dần theo tổng.</p>
+
+<details><summary>Đáp án Đề thử 1</summary><div>
+<p><b>Phần A:</b> 1A, 2C, 3B, 4B, 5D, 6A, 7C, 8C, 9D, 10B, 11C, 12A.</p>
+<ul>
+  <li>Câu 2: quick sort xấu nhất O(n²); heap sort O(n log n) nhưng không ổn định; selection sort O(n²).</li>
+  <li>Câu 7: PUT đổi trạng thái (không safe) nhưng gọi lại nhiều lần thì trạng thái trên server vẫn như gọi một lần (mã trả về có thể khác, ví dụ DELETE lần hai trả 404). DELETE cũng vậy. GET và HEAD vừa safe vừa idempotent; POST không có tính chất nào.</li>
+  <li>Câu 8: 401 là chưa xác thực; 403 là đã xác thực nhưng không có quyền.</li>
+  <li>Câu 10: A là Atomicity, C là Durability, D là Consistency.</li>
+  <li>Câu 12: <code>wc -c</code> đếm byte, không đếm dòng.</li>
+</ul>
+<p><b>B1.</b> Hai lỗi. (1) <code>lo = mid</code> không thu hẹp khoảng: với <code>a = [1, 3]</code>, <code>target = 5</code> thì <code>lo = 0, hi = 2</code>, <code>mid = 1</code>, rồi <code>lo = 1</code> và <code>mid = 1</code> mãi, lặp vô hạn. Sửa: <code>lo = mid + 1</code>. (2) <code>hi = a.length</code> đi cùng <code>lo &lt;= hi</code> cho phép <code>mid</code> bằng <code>a.length</code>: mảng rỗng truy cập <code>a[0]</code> ngoài mảng ngay vòng đầu, và sau khi sửa lỗi (1) thì mọi <code>target</code> lớn hơn phần tử cuối cũng vậy. Sửa: <code>hi = a.length - 1</code>. Điểm cộng: <code>(lo + hi) / 2</code> có thể tràn số với mảng rất lớn, viết <code>lo + (hi - lo) / 2</code>.</p>
+<p><b>B2.</b> Sau khi xoá phần tử ở vị trí <code>i</code>, các phần tử sau dồn sang trái nhưng <code>i</code> vẫn tăng, nên phần tử ngay sau bị bỏ qua. Với <code>[-1, -2, 3]</code> kết quả là <code>[-2, 3]</code>. Sửa: duyệt từ cuối về đầu, hoặc <code>list.removeIf(x -&gt; x &lt; 0)</code>.</p>
+<p><b>C1.</b> Đếm số lần xuất hiện, rồi duyệt lại chuỗi theo thứ tự. O(n) thời gian, O(1) bộ nhớ (26 ô).</p>
+<pre>static int firstUnique(String s) {
+    int[] count = new int[26];
+    for (int i = 0; i &lt; s.length(); i++) count[s.charAt(i) - 'a']++;
+    for (int i = 0; i &lt; s.length(); i++) {
+        if (count[s.charAt(i) - 'a'] == 1) return i;
+    }
+    return -1;
+}</pre>
+<p><b>C2.</b> Có số âm nên sliding window không dùng được. Dùng tổng tiền tố: đoạn kết thúc tại vị trí hiện tại có tổng <code>k</code> khi trước đó từng có tổng tiền tố bằng <code>sum - k</code>. Lưu số lần xuất hiện của mỗi tổng tiền tố trong hash map. O(n) thời gian, O(n) bộ nhớ. Hai vòng lặp O(n²) đúng nhưng quá chậm với 10<sup>5</sup> phần tử. Số đoạn con có thể tới n(n+1)/2, khoảng 5 × 10<sup>9</sup> (mảng toàn 0, <code>k = 0</code>), vượt quá <code>int</code>, nên biến đếm và kiểu trả về là <code>long</code>.</p>
+<pre>static long countSubarrays(int[] amounts, int k) {
+    Map&lt;Long, Integer&gt; seen = new HashMap&lt;&gt;();
+    seen.put(0L, 1);                       // the empty prefix
+    long sum = 0;
+    long count = 0;                        // can reach n(n+1)/2, about 5 * 10^9
+    for (int x : amounts) {
+        sum += x;
+        count += seen.getOrDefault(sum - k, 0);
+        seen.put(sum, seen.getOrDefault(sum, 0) + 1);
+    }
+    return count;
+}</pre>
+<p><b>D.</b></p>
+<pre>SELECT u.id, u.name, SUM(t.amount) AS total
+FROM users u
+JOIN transactions t ON t.user_id = u.id
+WHERE t.status = 'success'
+  AND t.created_at &gt;= '2026-12-01'
+  AND t.created_at &lt; '2027-01-01'
+GROUP BY u.id, u.name
+ORDER BY total DESC, u.id
+LIMIT 3;</pre>
+<p>Lọc ngày bằng khoảng nửa mở để vẫn đúng khi <code>created_at</code> có cả giờ (<code>BETWEEN ... AND '2026-12-31'</code> bỏ sót giao dịch trong ngày 31). So sánh trực tiếp trên cột thì index trên <code>created_at</code> dùng được; bọc cột trong hàm như <code>MONTH(created_at)</code> thì không. Nếu nhiều người bằng tổng ở vị trí thứ ba, <code>LIMIT 3</code> chọn tuỳ ý; thêm <code>u.id</code> vào <code>ORDER BY</code> để kết quả ổn định. SQL Server dùng <code>SELECT TOP 3</code> thay cho <code>LIMIT 3</code>.</p>
+</div></details>
+</div></details>
+
+<details><summary>Vẽ sequence diagram và flowchart</summary><div>
+<p>Một sequence diagram có: các bên tham gia xếp hàng ngang ở trên cùng, mỗi bên một đường thẳng đứng; thời gian chạy từ trên xuống; mũi tên liền là lời gọi kèm tên thông điệp; mũi tên đứt là kết quả trả về; khung <code>alt</code> cho rẽ nhánh, <code>loop</code> cho lặp.</p>
+<p>Gợi ý cho luồng đăng nhập bằng JWT:</p>
+<pre>Browser            API                     Database
+   | POST /login      |                        |
+   |-----------------&gt;| find user by email     |
+   |                  |-----------------------&gt;|
+   |                  |&lt;- - - - - user row - - |
+   |                  | verify password hash   |
+   | alt: user not found or wrong password
+   |&lt;- - 401 - - - - -|                        |
+   | else: correct
+   |&lt;- 200 + token - -|  (token signed with the server secret, has an expiry)
+   | GET /me + token  |                        |
+   |-----------------&gt;| verify signature, expiry (no session lookup)
+   |                  | load profile by the user id in the token
+   |                  |-----------------------&gt;|
+   |                  |&lt;- - - - - user row - - |
+   |&lt;- 200 profile - -|                        |</pre>
+<p><b>Flowchart</b> dùng bốn hình: hình bầu dục cho bắt đầu và kết thúc, hình chữ nhật cho một bước xử lý, hình thoi cho điều kiện (hai nhánh ra ghi rõ Đúng và Sai), hình bình hành cho nhập và xuất. Mũi tên chỉ hướng đi; vòng lặp là mũi tên quay lại một hình thoi.</p>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d7" data-date="2027-01-04">
+<summary><span class="date">T2 04/01</span><span>Phỏng vấn: dự án của bạn, JavaScript, TypeScript, React</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 giờ. Mục tiêu: kể được mỗi dự án trong hai phút và trả lời được câu hỏi đào sâu.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d7-intro"><span>Viết lời giới thiệu bản thân 60 giây, nói thành tiếng, ghi âm và nghe lại.</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-projects"><span>Với từng dự án trong CV, trả lời thành tiếng năm câu ở "Khung kể một dự án", rồi tự hỏi tiếp bằng "Câu hỏi đào sâu hay gặp" bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-cv"><span>Đọc lại CV từng dòng: mỗi công nghệ, mỗi con số trong CV đều phải giải thích được dùng ở đâu, đo thế nào. Công nghệ nào chỉ học ở trường thì nói đúng như vậy.</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-local"><span>Đọc phần các dự án có trong CV ở trang ôn dự án (file lưu trên máy).</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-fe"><span><a href="kien-thuc.html#fe-output">Đoán output</a>, <a href="kien-thuc.html#fe-js">Khái niệm JavaScript</a>, <a href="kien-thuc.html#fe-ts">TypeScript</a>, <a href="kien-thuc.html#fe-react">React</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-questions"><span>Chuẩn bị ba câu hỏi để hỏi lại người phỏng vấn.</span></label></li>
+  <li><label><input type="checkbox" data-k="d7-more"><span>Làm thêm: tự phỏng vấn thử 30 phút với các câu trong "Câu hỏi đào sâu hay gặp", ghi âm và nghe lại; viết tay hai bài giải thuật để giữ nhịp.</span></label></li>
+</ul>
+
+<details><summary>Khung kể một dự án</summary><div>
+<ol>
+  <li>Dự án giải quyết việc gì, cho ai, đang có bao nhiêu người dùng?</li>
+  <li>Bạn làm phần nào? Phần nào là của người khác hoặc của công cụ AI?</li>
+  <li>Quyết định kỹ thuật khó nhất là gì, bạn đã cân nhắc những lựa chọn nào, vì sao chọn cách đó?</li>
+  <li>Một lỗi hoặc sự cố thật: phát hiện thế nào, nguyên nhân gốc là gì, sửa ra sao?</li>
+  <li>Nếu làm lại, bạn sẽ đổi điều gì?</li>
+</ol>
+</div></details>
+
+<details><summary>Câu hỏi đào sâu hay gặp</summary><div>
+<ul>
+  <li>Vì sao chọn database này mà không chọn loại kia? Dữ liệu nào nhúng, dữ liệu nào tham chiếu?</li>
+  <li>Xác thực bằng JWT: token lưu ở đâu, hết hạn thế nào, thu hồi thế nào khi người dùng đăng xuất hoặc đổi mật khẩu?</li>
+  <li>Phân quyền kiểm tra ở tầng nào? Bạn đã test trường hợp người dùng A sửa dữ liệu của người dùng B thế nào?</li>
+  <li>Kiến trúc phân tầng đem lại gì và tốn gì? Khi nào không nên dùng?</li>
+  <li>CI chạy những bước nào? Deploy lỗi thì quay lại bản trước thế nào?</li>
+  <li>Bạn dùng công cụ AI vào việc gì? Kể một lần nó viết sai và bạn phát hiện bằng cách nào.</li>
+  <li>Hệ thống của bạn nếu có gấp 1.000 lần người dùng thì chỗ nào gãy trước?</li>
+  <li>Vì sao chọn chương trình này, và bạn muốn học gì trong sáu tháng?</li>
+</ul>
+<p>Không biết thì nói không biết, rồi nêu cách bạn sẽ tìm câu trả lời. Đoán bừa dễ bị hỏi tiếp cho tới khi lộ.</p>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d8" data-date="2027-01-05">
+<summary><span class="date">T3 05/01</span><span>Backend và bài toán thanh toán</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 5 giờ. Mục tiêu: giải thích được vì sao một hệ thống thanh toán không trừ tiền hai lần và không làm số dư âm.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d8-basics"><span><a href="kien-thuc.html#be-basics">Những khái niệm một trainee nên giải thích được</a>: cache, message queue, mở rộng ngang và dọc, rate limiting, race condition.</span></label></li>
+  <li><label><input type="checkbox" data-k="d8-idem"><span>Đọc lại câu "Idempotency trong thanh toán" ở <a href="kien-thuc.html#http-basics">HTTP và REST</a> và câu "Hai request cùng trừ tiền một ví" ở <a href="kien-thuc.html#db-transaction">Transaction</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d8-transfer"><span>Viết tay một transaction chuyển tiền giữa hai ví, rồi so với "Chuyển tiền an toàn" bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d8-diagram"><span>Vẽ tay sequence diagram cho luồng thanh toán có gửi lại request, theo "Luồng thanh toán có retry" bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d8-scale"><span>Trả lời thành tiếng trong ba phút: "Hệ thống của bạn tăng gấp 1.000 lần người dùng thì xử lý thế nào?", theo khung bên dưới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d8-more"><span>Làm thêm: viết tay hai bài giải thuật ở mức trung bình, mỗi bài 25 phút; làm lại bài C2 của Đề thử 1 nếu hôm trước sai.</span></label></li>
+</ul>
+
+<details><summary>Chuyển tiền an toàn</summary><div>
+<pre>BEGIN;
+-- Lock both wallets in a fixed order (by id) so two opposite transfers cannot deadlock.
+SELECT id, balance FROM wallets WHERE id IN (:from, :to) ORDER BY id FOR UPDATE;
+-- Replay check: if a row with this key already exists, ROLLBACK and return its stored result.
+SELECT status FROM transactions WHERE idempotency_key = :key;
+-- The application checks that the sender has enough balance; if not, ROLLBACK.
+UPDATE wallets SET balance = balance - :amount WHERE id = :from;
+UPDATE wallets SET balance = balance + :amount WHERE id = :to;
+INSERT INTO transactions (from_wallet_id, to_wallet_id, amount, status, idempotency_key)
+VALUES (:from, :to, :amount, 'success', :key);
+COMMIT;</pre>
+<ul>
+  <li><b>Nguyên tử:</b> trừ, cộng và ghi giao dịch nằm trong một transaction; lỗi ở bước nào thì ứng dụng phải <code>ROLLBACK</code> để huỷ tất cả. PostgreSQL tự chặn transaction sau lỗi đầu tiên (<code>COMMIT</code> sẽ thành <code>ROLLBACK</code>); MySQL InnoDB chỉ huỷ câu lệnh bị lỗi, nếu ứng dụng vẫn <code>COMMIT</code> thì các câu trước đó được ghi.</li>
+  <li><b>Không âm:</b> khoá dòng bằng <code>FOR UPDATE</code> trước khi kiểm tra số dư. Không khoá thì hai request cùng đọc một số dư cũ rồi cùng ghi đè, gọi là mất cập nhật (lost update). Cách khác, thay cho bước kiểm tra số dư ở ứng dụng: <code>UPDATE wallets SET balance = balance - :amount WHERE id = :from AND balance &gt;= :amount</code> rồi kiểm tra số dòng bị ảnh hưởng là 1. Nếu bỏ luôn câu <code>SELECT ... FOR UPDATE</code> thì hai câu <code>UPDATE</code> phải chạy theo thứ tự id tăng dần, nếu không hai lệnh chuyển ngược chiều vẫn deadlock. Thêm ràng buộc <code>CHECK (balance &gt;= 0)</code> làm lớp chặn cuối (MySQL chỉ thực thi <code>CHECK</code> từ bản 8.0.16).</li>
+  <li><b>Không trừ hai lần:</b> sau khi khoá ví và trước khi kiểm tra số dư, tìm giao dịch theo <code>idempotency_key</code>; đã có thì <code>ROLLBACK</code> và trả lại kết quả của lần đầu. Nếu kiểm tra số dư trước, request gửi lại của một giao dịch đã thành công có thể bị báo nhầm là không đủ tiền. Ràng buộc <code>UNIQUE</code> là lớp chặn cuối: nếu vẫn lọt một request trùng khoá thì câu <code>INSERT</code> lỗi, server <code>ROLLBACK</code> cả transaction rồi trả lại kết quả của lần đầu.</li>
+  <li><b>Không deadlock:</b> luôn khoá các ví theo cùng một thứ tự.</li>
+</ul>
+</div></details>
+
+<details><summary>Luồng thanh toán có retry</summary><div>
+<ol>
+  <li>Ứng dụng sinh một khoá duy nhất cho thao tác thanh toán và gửi <code>POST /payments</code> kèm header <code>Idempotency-Key</code>.</li>
+  <li>Server lưu bản ghi thanh toán ở trạng thái "đang xử lý" cùng khoá đó (ràng buộc duy nhất), rồi gọi đối tác (ngân hàng).</li>
+  <li>Mạng chập chờn: ứng dụng không nhận được phản hồi nên gửi lại <strong>cùng khoá</strong>.</li>
+  <li>Server thấy khoá đã tồn tại: không gọi đối tác lần nữa, trả về trạng thái hiện có của bản ghi.</li>
+  <li>Đối tác báo kết quả qua webhook. Server kiểm tra chữ ký của webhook, cập nhật trạng thái bằng một câu lệnh có điều kiện (chỉ chuyển từ "đang xử lý"), và trả 200 nhanh. Webhook có thể tới hai lần nên bước này cũng phải idempotent.</li>
+  <li>Nếu không nhận được webhook, một job định kỳ hỏi lại đối tác về các giao dịch còn "đang xử lý" (đối soát).</li>
+</ol>
+<p>Khi vẽ: bốn bên tham gia là ứng dụng, API, database, đối tác; dùng khung <code>alt</code> cho nhánh "khoá đã tồn tại".</p>
+</div></details>
+
+<details><summary>Khung trả lời câu hỏi "tăng gấp 1.000 lần người dùng"</summary><div>
+<ol>
+  <li><b>Đo trước:</b> nêu chỗ nào sẽ nghẽn trước và vì sao (thường là database), thay vì kể tên công nghệ.</li>
+  <li><b>Database:</b> thêm index cho truy vấn chậm, bỏ N+1, phân trang; sau đó mới tới read replica cho phần đọc.</li>
+  <li><b>Cache</b> cho dữ liệu đọc nhiều, ít đổi; nói rõ khi nào xoá cache.</li>
+  <li><b>Tách việc chậm</b> (gửi thông báo, gọi dịch vụ ngoài, xuất báo cáo) ra hàng đợi để request trả lời nhanh.</li>
+  <li><b>Mở rộng ngang:</b> server không giữ trạng thái, nhiều bản chạy sau load balancer.</li>
+  <li><b>Bảo vệ:</b> rate limiting, timeout và retry có giới hạn khi gọi dịch vụ khác, giám sát và cảnh báo.</li>
+</ol>
+<p>Nói rõ phần nào bạn đã làm thật, phần nào mới chỉ biết về lý thuyết.</p>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d9" data-date="2027-01-06">
+<summary><span class="date">T4 06/01</span><span>Đề thử 2, ôn Sổ lỗi, chuẩn bị đồ</span><span class="count"></span></summary>
+<div>
+<p class="meta">Khoảng 3 giờ, làm đề lúc 15:15. Không học mục mới hôm nay.</p>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d9-mock"><span>Làm "Đề thử 2" bên dưới trong 45 phút, trên giấy.</span></label></li>
+  <li><label><input type="checkbox" data-k="d9-notes"><span>Chấm, rồi đọc lại toàn bộ <a href="#so-loi">Sổ lỗi</a> từ đầu.</span></label></li>
+  <li><label><input type="checkbox" data-k="d9-tables"><span>Đọc lướt các bảng: <a href="kien-thuc.html#dsa-theory">sắp xếp và độ phức tạp</a>, <a href="kien-thuc.html#http-basics">method và mã trạng thái</a>, <a href="kien-thuc.html#db-transaction">mức isolation</a>.</span></label></li>
+  <li><label><input type="checkbox" data-k="d9-pack"><span>Chuẩn bị: hai bút chì đã gọt, tẩy, hai bút bi, giấy tờ tuỳ thân; xem trước đường đi và chỗ gửi xe.</span></label></li>
+  <li><label><input type="checkbox" data-k="d9-sleep"><span>Ngủ trước 23:00.</span></label></li>
+</ul>
+
+<details><summary>Đề thử 2 (45 phút, tiếng Anh)</summary><div>
+<p>Đề do trang này soạn, không phải đề thật. Viết bằng tiếng Anh phòng khi đề thật dùng tiếng Anh. Bảng cho câu SQL giống Đề thử 1. Lời giải Part C viết bằng Java; bạn làm bằng ngôn ngữ đã chọn.</p>
+
+<h3>Part A. Multiple choice (12 minutes)</h3>
+<ol class="mcq">
+  <li>Which data structure gives O(log n) insertion and O(1) access to the smallest element?
+    <ol class="opts"><li>Stack</li><li>Min-heap</li><li>Hash map</li><li>Queue</li></ol></li>
+  <li>What is the time complexity of BFS on a graph with V vertices and E edges stored as adjacency lists?
+    <ol class="opts"><li>O(V)</li><li>O(V + E)</li><li>O(V · E)</li><li>O(E log V)</li></ol></li>
+  <li>Which statement about Java's <code>HashMap</code> is true?
+    <ol class="opts"><li>It keeps its keys sorted</li><li>It is safe to modify from several threads</li><li>It permits one <code>null</code> key and is not synchronized</li><li>A lookup is O(1) even in the worst case</li></ol></li>
+  <li>A 120-line function validates input, writes to the database and sends an email. Which principle does it most directly violate?
+    <ol class="opts"><li>Liskov Substitution</li><li>Interface Segregation</li><li>Dependency Inversion</li><li>Single Responsibility</li></ol></li>
+  <li>Which response should carry the status <code>201 Created</code>?
+    <ol class="opts"><li>A successful POST that creates a new resource</li><li>A successful GET of an existing resource</li><li>A successful DELETE with no response body</li><li>A request with an invalid JSON body</li></ol></li>
+  <li>Which index helps this query most? <code>SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20</code>
+    <ol class="opts"><li>An index on <code>(created_at)</code></li><li>An index on <code>(user_id, created_at)</code></li><li>An index on <code>(amount)</code></li><li>An index on <code>(status)</code></li></ol></li>
+  <li>Two transactions each read a balance of 100, and each writes back 100 − 30. The final balance is 70. This anomaly is called:
+    <ol class="opts"><li>Lost update</li><li>Dirty read</li><li>Phantom read</li><li>Deadlock</li></ol></li>
+  <li>Which is <strong>not</strong> one of the four conditions required for a deadlock?
+    <ol class="opts"><li>Mutual exclusion</li><li>Hold and wait</li><li>Preemption</li><li>Circular wait</li></ol></li>
+  <li>For an HTTPS request, what can an observer on the network still see?
+    <ol class="opts"><li>The URL path</li><li>The request body</li><li>The cookies</li><li>The destination IP address</li></ol></li>
+  <li>What does <code>git revert &lt;commit&gt;</code> do?
+    <ol class="opts"><li>Deletes the commit from history</li><li>Creates a new commit that undoes the changes of that commit</li><li>Moves the branch back and discards later commits</li><li>Edits the message of that commit</li></ol></li>
+</ol>
+
+<h3>Part B. Find the bug (8 minutes)</h3>
+<pre>// Returns the best profit from buying once and selling later, or 0 if no profit is possible.
+function maxProfit(prices) {
+  let min = 0;
+  let best = 0;
+  for (let i = 0; i &lt; prices.length; i++) {
+    best = Math.max(best, prices[i] - min);
+    if (prices[i] &lt; min) min = prices[i];
+  }
+  return best;
+}</pre>
+
+<h3>Part C. Coding (17 minutes)</h3>
+<p>A promotion is active during a time interval <code>[start, end]</code>. Given a list of such intervals, merge all intervals that overlap or touch and return the merged list sorted by start. Example: <code>[[1,3],[2,6],[8,10],[10,12]]</code> returns <code>[[1,6],[8,12]]</code>.</p>
+
+<h3>Part D. SQL (8 minutes)</h3>
+<p>List the id and name of every user who has no successful transaction on or after 2026-12-01. Users with no transactions at all must be included.</p>
+
+<details><summary>Answers</summary><div>
+<p><b>Part A:</b> 1B, 2B, 3C, 4D, 5A, 6B, 7A, 8C, 9D, 10B.</p>
+<ul>
+  <li>Q6: the composite index finds one user's rows already ordered by <code>created_at</code>, so the database reads 20 index entries and stops.</li>
+  <li>Q8: the condition is <em>no</em> preemption: a resource cannot be taken away from the thread holding it.</li>
+  <li>Q9: TLS encrypts the path, headers, cookies and body. The IP address, and usually the host name, stay visible.</li>
+</ul>
+<p><b>Part B.</b> <code>min</code> starts at 0, so every price looks like a profit over a purchase at 0. For <code>[7, 1, 5]</code> the function returns 7; the right answer is 4. Fix: <code>let min = Infinity;</code> (or start from <code>prices[0]</code> and guard the empty array).</p>
+<p><b>Part C.</b> Sort by start, then sweep: an interval either extends the last merged one or starts a new one. O(n log n) time for the sort, O(n) extra space.</p>
+<pre>static List&lt;int[]&gt; merge(int[][] intervals) {
+    Arrays.sort(intervals, (p, q) -&gt; Integer.compare(p[0], q[0]));
+    List&lt;int[]&gt; merged = new ArrayList&lt;&gt;();
+    for (int[] cur : intervals) {
+        int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
+        if (last == null || last[1] &lt; cur[0]) merged.add(new int[] { cur[0], cur[1] });
+        else last[1] = Math.max(last[1], cur[1]);
+    }
+    return merged;
+}</pre>
+<p><b>Part D.</b></p>
+<pre>SELECT u.id, u.name
+FROM users u
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM transactions t
+  WHERE t.user_id = u.id
+    AND t.status = 'success'
+    AND t.created_at &gt;= '2026-12-01'
+);</pre>
+<p>A <code>LEFT JOIN</code> also works if the status and date conditions sit in the <code>ON</code> clause and the outer query keeps rows <code>WHERE t.id IS NULL</code>. Putting those conditions in <code>WHERE</code> removes every NULL-extended row, so the query returns no rows at all.</p>
+</div></details>
+</div></details>
+</div>
+</details>
+
+<!-- ============================================================ -->
+<details class="day" id="d10" data-date="2027-01-07">
+<summary><span class="date">T5 07/01</span><span>Ngày thi, 15:15</span><span class="count"></span></summary>
+<div>
+<ul class="tasks">
+  <li><label><input type="checkbox" data-k="d10-review"><span>Buổi sáng: đọc lại Sổ lỗi và bảng cú pháp trong 30 phút. Không làm bài mới.</span></label></li>
+  <li><label><input type="checkbox" data-k="d10-arrive"><span>Có mặt trước giờ hẹn 15 đến 20 phút; địa điểm và người liên hệ xem trong email mời.</span></label></li>
+</ul>
+<h3>Trong bài kiểm tra</h3>
+<ul>
+  <li>Đọc lướt toàn bộ đề, chia thời gian theo điểm, làm câu chắc điểm trước.</li>
+  <li>Trắc nghiệm: loại đáp án sai rõ rồi chọn. Hỏi giám thị xem câu sai có bị trừ điểm không trước khi quyết định có đoán hay không.</li>
+  <li>Tìm lỗi: nghĩ ra input làm code sai (rỗng, một phần tử, phần tử trùng, giá trị biên) thay vì đọc đi đọc lại.</li>
+  <li>Viết code: ghi ý tưởng, viết, dò tay bằng ví dụ của đề, ghi độ phức tạp. Lời giải đúng nhưng chậm vẫn hơn lời giải nhanh nhưng sai.</li>
+  <li>Kẹt quá 10 phút thì chuyển câu, quay lại sau.</li>
+</ul>
+<h3>Nếu vào phỏng vấn</h3>
+<ul>
+  <li>Nói suy nghĩ thành lời khi giải bài; hỏi lại khi đề chưa rõ.</li>
+  <li>Không biết thì nói không biết và nêu hướng bạn sẽ tìm hiểu.</li>
+  <li>Kể dự án theo khung năm câu của ngày 04/01, có con số và có điều bạn sẽ làm khác.</li>
+</ul>
+</div>
+</details>
+
+<h2 id="so-loi">Sổ lỗi</h2>
+<p class="meta">Ghi mỗi câu làm sai và lý do sai. Nội dung chỉ lưu trong trình duyệt này.</p>
+<textarea id="notes" aria-label="Sổ lỗi" placeholder="Ví dụ: 29/12, binary search: quên lo = mid + 1 nên lặp vô hạn."></textarea>
+
+</div>
+<script>
+// Today's date in Vietnam time as YYYY-MM-DD, so the page opens on the right day wherever it is read.
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+const EXAM_DATE = '2027-01-07';
+const dayDiff = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+console.assert(dayDiff('2026-12-28', EXAM_DATE) === 10 && dayDiff(EXAM_DATE, EXAM_DATE) === 0, 'dayDiff is wrong');
+
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable: progress is not kept */ }
+  },
+};
+
+const days = [...document.querySelectorAll('details.day')];
+const boxes = [...document.querySelectorAll('.tasks input[data-k]')];
+// Keys carry the site name: every page under the same github.io origin shares one localStorage.
+const DONE_KEY = 'on-tap-ky-thuat:plan:done';
+const NOTES_KEY = 'on-tap-ky-thuat:plan:notes';
+const readDone = () => { const saved = store.get(DONE_KEY, []); return new Set(Array.isArray(saved) ? saved : []); };
+const readNotes = () => { const saved = store.get(NOTES_KEY, ''); return typeof saved === 'string' ? saved : ''; };
+let done = readDone();
+const nav = document.getElementById('days-nav');
+
+// The current day is the last one that has started; before the plan starts it is the first day.
+const current = days.filter((d) => d.dataset.date <= today).pop() || days[0];
+current.classList.add('today');
+current.open = true;
+
+const chips = days.map((day) => {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.href = '#' + day.id;
+  a.textContent = day.querySelector('.date').textContent;
+  if (day === current) { a.classList.add('today'); a.setAttribute('aria-current', 'date'); }
+  // A closed <details> hides its content, so open the day before the browser scrolls to it.
+  a.addEventListener('click', () => { day.open = true; });
+  li.append(a);
+  nav.append(li);
+  return a;
+});
+
+function render() {
+  days.forEach((day, i) => {
+    const inputs = [...day.querySelectorAll('.tasks input')];
+    const checked = inputs.filter((input) => input.checked).length;
+    const complete = checked === inputs.length;
+    day.querySelector('.count').textContent = checked + '/' + inputs.length;
+    day.classList.toggle('complete', complete);
+    chips[i].classList.toggle('complete', complete);
+  });
+  document.getElementById('progress').textContent = 'Xong ' + done.size + '/' + boxes.length + ' việc';
+}
+
+// Drop keys of tasks that no longer exist so the total never exceeds the number of tasks.
+const known = new Set(boxes.map((box) => box.dataset.k));
+function load() {
+  done = new Set([...readDone()].filter((key) => known.has(key)));
+  boxes.forEach((box) => { box.checked = done.has(box.dataset.k); });
+  render();
+}
+boxes.forEach((box) => {
+  box.addEventListener('change', () => {
+    // Re-read first so a tick made in another tab is not overwritten by this tab's older copy.
+    done = new Set([...readDone()].filter((key) => known.has(key)));
+    if (box.checked) done.add(box.dataset.k); else done.delete(box.dataset.k);
+    store.set(DONE_KEY, [...done]);
+    load();
+  });
+});
+load();
+
+const left = dayDiff(today, EXAM_DATE);
+document.getElementById('countdown').textContent =
+  left > 0 ? 'Còn ' + left + ' ngày' : left === 0 ? 'Thi hôm nay' : 'Đã thi';
+
+const notes = document.getElementById('notes');
+notes.value = readNotes();
+notes.addEventListener('input', () => store.set(NOTES_KEY, notes.value));
+// Another tab changed the saved state: show it here instead of overwriting it later.
+window.addEventListener('storage', () => { load(); notes.value = readNotes(); });
+document.querySelectorAll('pre').forEach((pre) => { pre.tabIndex = 0; });  // keyboard users can scroll wide code
+
+// Opening a link such as index.html#d3 should show that day.
+function openHashTarget() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target && target.matches('details.day')) { target.open = true; target.scrollIntoView({ block: 'start' }); }
+  return Boolean(target);
+}
+window.addEventListener('hashchange', openHashTarget);
+if (!openHashTarget() && !location.hash) current.scrollIntoView({ block: 'start' });
+</script>
+</body>
+</html>
