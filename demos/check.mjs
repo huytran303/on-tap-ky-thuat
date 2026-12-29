@@ -27,9 +27,28 @@ for (const [id, def] of entries) {
   const height = def.height || 220;
   if (height < 120 || height > 420) fail('height must be between 120 and 420');
   if (!Array.isArray(def.steps) || def.steps.length < 4 || def.steps.length > 14) { fail('needs 4 to 14 steps'); continue; }
+  const source = typeof def.code === 'string' ? def.code.split('\n') : null;
+  if (!source) fail('code is missing');
+  else {
+    if (typeof def.lang !== 'string' || !def.lang) fail('lang is missing');
+    if (source.length < 3 || source.length > 24) fail(`code has ${source.length} lines, expected 3 to 24`);
+    source.forEach((text, n) => {
+      if (text.length > 62) fail(`code line ${n + 1} has ${text.length} characters, limit 62`);
+      if (/\t/.test(text)) fail(`code line ${n + 1} contains a tab`);
+      if (/[^\x00-\x7F→≤≥≠×−…]/.test(text)) warn(`code line ${n + 1} has non-ASCII text: code and comments are English`);
+    });
+    const marked = def.steps.filter((step) => context.Demo.linesOf(step).length).length;
+    if (marked * 2 < def.steps.length) fail(`only ${marked} of ${def.steps.length} steps mark a code line`);
+    const used = new Set(def.steps.flatMap((step) => context.Demo.linesOf(step)));
+    if (used.size < 2) fail('steps mark fewer than 2 distinct code lines');
+  }
   def.steps.forEach((step, index) => {
     const at = `step ${index + 1}`;
     if (typeof step.caption !== 'string' || typeof step.svg !== 'string') { fail(`${at}: caption and svg must be strings`); return; }
+    for (const n of context.Demo.linesOf(step)) {
+      if (!Number.isInteger(n) || !source || n < 1 || n > source.length) fail(`${at}: line ${n} is not a line of the code`);
+      else if (!source[n - 1].trim()) fail(`${at}: line ${n} of the code is blank`);
+    }
     const words = plain(step.caption).length;
     if (words < 20 || words > 300) fail(`${at}: caption has ${words} characters, expected 20 to 300`);
     if (/<script|\son\w+=|javascript:/i.test(step.svg + step.caption)) fail(`${at}: scripts and event attributes are not allowed`);

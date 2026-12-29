@@ -5,6 +5,17 @@
 .demo-stage { overflow-x: auto; margin: 8px 0 0; }
 .demo-stage svg { display: block; width: 100%; min-width: 540px; height: auto; }
 .demo-caption { min-height: 4.8em; margin: 8px 0; }
+/* Source listing with the line being executed marked. Beside the drawing when the demo is wide enough. */
+.demo { container-type: inline-size; }
+.demo-code { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+.demo-lang { padding: 4px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font: 600 .75rem var(--sans); }
+.demo-code pre { margin: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; overflow-x: auto; font: 400 .8125rem/1.55 var(--mono); }
+.demo-line { display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 12px; border-left: 3px solid transparent; white-space: pre; }
+.demo-line.on { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 600; }
+@container (min-width: 940px) {
+  .demo-body { display: grid; grid-template-columns: minmax(540px, 1fr) minmax(330px, 430px); gap: 16px; align-items: start; }
+  .demo-code { margin-top: 8px; }
+}
 .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .demo-controls button {
   min-height: 36px; padding: 0 14px; border: 1px solid var(--control); border-radius: 10px;

@@ -26,6 +26,7 @@ h2 { font-size: 1rem; margin: 18px 0 4px; }
 .shot svg { display: block; width: 100%; height: auto; }
 .shot p { margin: 4px 0 0; }
 .shot small { color: var(--muted); }
+.shot pre.at { margin: 2px 0 0; padding: 2px 8px; background: var(--accent-soft); border-left: 3px solid var(--accent); font: 600 .8125rem/1.5 var(--mono); white-space: pre; overflow-x: auto; }
 </style>
 <link rel="stylesheet" href="../demo.css">
 </head>
@@ -43,10 +44,18 @@ script.onload = () => {
     const title = document.createElement('h2');
     title.textContent = id + ': ' + def.title;
     document.body.append(title);
+    if (def.code) {
+      const listing = document.createElement('div');
+      listing.className = 'shot';
+      listing.innerHTML = Demo.codeBlock(def);
+      listing.querySelectorAll('.demo-line').forEach((line, n) => { line.textContent = String(n + 1).padStart(2) + '  ' + line.textContent; });
+      document.body.append(listing);
+    }
+    const source = (def.code || '').split('\n');
     def.steps.forEach((step, i) => {
       const shot = document.createElement('div');
       shot.className = 'shot';
-      shot.innerHTML = `<small>Bước ${i + 1}/${def.steps.length}</small><svg viewBox="0 0 640 ${def.height || 220}">${Demo.frame(def, i)}</svg><p>${step.caption}</p>`;
+      shot.innerHTML = `<small>Bước ${i + 1}/${def.steps.length}</small><svg viewBox="0 0 640 ${def.height || 220}">${Demo.frame(def, i)}</svg><p>${step.caption}</p>` + Demo.linesOf(step).map((n) => `<pre class="at">${n}  ${Demo.D.esc(source[n - 1] ?? 'MISSING LINE')}</pre>`).join('');
       document.body.append(shot);
     });
   }

@@ -1,6 +1,8 @@
 // Step-by-step visual demos. A demo is registered once with Demo.register(id, def) and is mounted into
-// every <div class="demo" data-demo="id"> on the page. def = { title, height, steps: [{ caption, svg }] }:
-// caption is HTML, svg is the inner markup of a 640-wide drawing whose height is def.height.
+// every <div class="demo" data-demo="id"> on the page. def = { title, height, lang, code, steps: [{ caption, svg, line }] }:
+// caption is HTML, svg is the inner markup of a 640-wide drawing whose height is def.height. code is the
+// source shown next to the drawing (lang names its language) and step.line is the 1-based line, or array
+// of lines, of that source which the step is executing.
 (() => {
   const W = 640;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -52,6 +54,10 @@
 
   const registry = {};
   const frame = (def, i) => `<g>${def.steps[i].svg}</g>`;
+  const linesOf = (step) => [].concat(step.line ?? []);
+  // The source listing: one span per line so the player can mark the lines a step executes.
+  const codeBlock = (def) => (def.code ? `<div class="demo-code"><div class="demo-lang">${esc(def.lang || 'Code')}</div><pre tabindex="0">${
+    def.code.split('\n').map((text) => `<span class="demo-line">${esc(text) || ' '}</span>`).join('')}</pre></div>` : '');
 
   function mount(el) {
     const def = registry[el.dataset.demo];
@@ -59,15 +65,21 @@
     el.dataset.mounted = '1';
     el.innerHTML = `<figure class="demo-frame">
       <figcaption>Minh hoạ: ${esc(def.title)}</figcaption>
-      <div class="demo-stage"><svg viewBox="0 0 ${W} ${def.height || 220}" role="img" aria-label="${esc(def.title)}"></svg></div>
-      <p class="demo-caption" aria-live="polite"></p>
-      <div class="demo-controls">
-        <button type="button" data-act="prev">Lùi</button>
-        <button type="button" data-act="next">Tiếp</button>
-        <button type="button" data-act="play">Tự chạy</button>
-        <span class="demo-count"></span>
+      <div class="demo-body">
+        <div class="demo-main">
+          <div class="demo-stage"><svg viewBox="0 0 ${W} ${def.height || 220}" role="img" aria-label="${esc(def.title)}"></svg></div>
+          <p class="demo-caption" aria-live="polite"></p>
+          <div class="demo-controls">
+            <button type="button" data-act="prev">Lùi</button>
+            <button type="button" data-act="next">Tiếp</button>
+            <button type="button" data-act="play">Tự chạy</button>
+            <span class="demo-count"></span>
+          </div>
+        </div>
+        ${codeBlock(def)}
       </div>
     </figure>`;
+    const lines = [...el.querySelectorAll('.demo-line')];
     const svg = el.querySelector('svg');
     const caption = el.querySelector('.demo-caption');
     const count = el.querySelector('.demo-count');
@@ -81,6 +93,8 @@
       svg.innerHTML = frame(def, step);
       caption.innerHTML = def.steps[step].caption;
       count.textContent = `Bước ${step + 1}/${def.steps.length}`;
+      const active = linesOf(def.steps[step]);
+      lines.forEach((line, n) => line.classList.toggle('on', active.includes(n + 1)));
       button('prev').disabled = step === 0;
       button('next').disabled = step === last;
     }
@@ -105,6 +119,8 @@
     D,
     registry,
     frame,
+    linesOf,
+    codeBlock,
     register(id, def) {
       registry[id] = def;
       if (document.readyState !== 'loading') mountAll();

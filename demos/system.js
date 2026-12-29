@@ -6,6 +6,20 @@
   const small = (x, y, str, cls = '') => D.text(x, y, str, ('small ' + cls).trim());
   const line = (x1, y1, x2, y2, cls = '') => `<line class="${('d-line ' + cls).trim()}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   const fmt = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+  // Looks up the lines of a listing by their text, so that editing a listing cannot silently shift a step's mark.
+  // at('a', 'b'): the lines containing a and b, each of which must match exactly one line.
+  // at.in('anchor', 'a', 'b'): the first lines containing a and b below the one line that contains the anchor.
+  const lineFinder = (code) => {
+    const source = code.split('\n');
+    const find = (needle, start = 0) => {
+      const hits = source.flatMap((text, n) => (n >= start && text.includes(needle) ? [n + 1] : []));
+      if (!hits.length || (start === 0 && hits.length > 1)) throw new Error(`listing: "${needle}" matches ${hits.length} lines`);
+      return hits[0];
+    };
+    const at = (...needles) => needles.map((needle) => find(needle));
+    at.in = (anchor, ...needles) => needles.map((needle) => find(needle, find(anchor)));
+    return at;
+  };
   // A box with a title and an optional small second line.
   const node = (x, y, w, h, title, sub = '', cls = '') => D.box(x, y, w, h, '', cls)
     + D.text(x + w / 2, y + h / 2 - (sub ? 9 : 0), title, cls.replace('dash', ''))
@@ -36,12 +50,27 @@
 
   // ---------------------------------------------------------------- event-loop
   Demo.register('event-loop', (() => {
+    // The drawing already shows the four-line script, so the listing is the other half: the loop that runs it.
+    const code = `// The runtime (browser or Node.js) runs this, not your code
+on timer expired:     macrotasks.push(callback)
+on promise resolved:  microtasks.push(callback)
+
+run(script)                        // 1. sync code, to the end
+while (true) {
+  while (microtasks.length > 0) {  // 2. ALL microtasks
+    run(microtasks.shift())
+  }
+  if (macrotasks.length > 0) {     // 3. then ONE macrotask
+    run(macrotasks.shift())
+  }
+}`;
+    const at = lineFinder(code);
     const task = (n) => ({ label: `() => console.log(${n})`, run: (rt) => rt.out.push(n) });
     const program = [
-      { src: 'console.log(1);', call: 'console.log(1)', run: (rt) => rt.out.push(1) },
-      { src: 'setTimeout(() => console.log(2), 0);', call: 'setTimeout(cb, 0)', run: (rt) => rt.macro.push(task(2)) },
-      { src: 'Promise.resolve().then(() => console.log(3));', call: '.then(cb)', run: (rt) => rt.micro.push(task(3)) },
-      { src: 'console.log(4);', call: 'console.log(4)', run: (rt) => rt.out.push(4) },
+      { src: 'console.log(1);', call: 'console.log(1)', run: (rt) => rt.out.push(1), line: at('run(script)') },
+      { src: 'setTimeout(() => console.log(2), 0);', call: 'setTimeout(cb, 0)', run: (rt) => rt.macro.push(task(2)), line: at('on timer expired', 'run(script)') },
+      { src: 'Promise.resolve().then(() => console.log(3));', call: '.then(cb)', run: (rt) => rt.micro.push(task(3)), line: at('on promise resolved', 'run(script)') },
+      { src: 'console.log(4);', call: 'console.log(4)', run: (rt) => rt.out.push(4), line: at('run(script)') },
     ];
     const rt = { stack: [], micro: [], macro: [], out: [] };
     const phases = ['1. Chạy code đồng bộ', '2. Chạy hết microtask', '3. Lấy một macrotask'];
@@ -52,7 +81,7 @@
     ];
     const steps = [];
 
-    function snap(current, phase, caption) {
+    function snap(current, phase, caption, marked) {
       const done = phase === -1;
       let svg = D.text(12, 13, 'Mã nguồn', 'small bold left') + D.text(416, 13, 'Console', 'small bold left')
         + D.box(12, 24, 392, 88) + D.box(416, 24, 212, 88, '', done ? 'ok' : '');
@@ -78,7 +107,7 @@
         svg += D.box(x, 236, 190, 32, name, k === phase ? 'hi' : '');
         if (k < 2) svg += D.arrow(x + 192, 252, x + 211, 252);
       });
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: marked });
     }
 
     const lineCaptions = [
@@ -87,36 +116,36 @@
       () => 'Promise đã resolve sẵn, nên callback của <code>.then</code> được xếp vào hàng microtask. Callback này cũng chưa chạy, vì call stack còn đang bận chạy script.',
       () => `<code>console.log(4)</code> đồng bộ nên chạy ngay và in <b>${rt.out.at(-1)}</b>. Console đang có ${rt.out.join(', ')}, còn hai callback vẫn nằm chờ.`,
     ];
-    snap(-2, 0, 'JavaScript chỉ chạy một luồng, với một call stack (ngăn xếp các hàm đang chạy). Có hai hàng chờ: callback của Promise xếp vào hàng microtask, callback của timer xếp vào hàng macrotask. Thử đoán thứ tự in của bốn dòng code này.');
+    snap(-2, 0, 'JavaScript chỉ chạy một luồng, với một call stack (ngăn xếp các hàm đang chạy). Có hai hàng chờ: callback của Promise xếp vào hàng microtask, callback của timer xếp vào hàng macrotask. Thử đoán thứ tự in của bốn dòng code này.', at('on timer expired', 'on promise resolved'));
     rt.stack.push('script');
     program.forEach((p, i) => {
       rt.stack.push(p.call);
       p.run(rt);
-      snap(i, 0, lineCaptions[i]());
+      snap(i, 0, lineCaptions[i](), p.line);
       rt.stack.pop();
     });
     rt.stack.pop();
-    snap(-2, 1, 'Script chạy xong, call stack trống. Event loop là vòng lặp lấy việc từ hai hàng chờ ra chạy; chỉ khi call stack trống, event loop mới được lấy việc, và luôn xét hàng microtask trước.');
+    snap(-2, 1, 'Script chạy xong, call stack trống. Event loop là vòng lặp lấy việc từ hai hàng chờ ra chạy; chỉ khi call stack trống, event loop mới được lấy việc, và luôn xét hàng microtask trước.', at('while (true)', 'while (microtasks'));
     // The loop itself: drain every microtask, then take exactly one macrotask, and repeat.
     while (rt.micro.length || rt.macro.length) {
       while (rt.micro.length) {
         const job = rt.micro.shift();
         rt.stack.push(job.label);
         job.run(rt);
-        snap(-2, 1, `Event loop chạy <b>hết</b> hàng microtask: callback của Promise lên call stack và in <b>${rt.out.at(-1)}</b>. Callback của timer được đăng ký trước nhưng vẫn phải chờ.`);
+        snap(-2, 1, `Event loop chạy <b>hết</b> hàng microtask: callback của Promise lên call stack và in <b>${rt.out.at(-1)}</b>. Callback của timer được đăng ký trước nhưng vẫn phải chờ.`, at('while (microtasks', 'run(microtasks.shift())'));
         rt.stack.pop();
       }
       if (rt.macro.length) {
         const job = rt.macro.shift();
         rt.stack.push(job.label);
         job.run(rt);
-        snap(-2, 2, `Hàng microtask đã trống nên event loop lấy <b>một</b> macrotask: callback của timer lên call stack và in <b>${rt.out.at(-1)}</b>.`);
+        snap(-2, 2, `Hàng microtask đã trống nên event loop lấy <b>một</b> macrotask: callback của timer lên call stack và in <b>${rt.out.at(-1)}</b>.`, at('if (macrotasks', 'run(macrotasks.shift())'));
         rt.stack.pop();
       }
     }
     if (rt.out.join() !== '1,4,3,2') throw new Error('event-loop demo: unexpected order ' + rt.out.join());
-    snap(-2, -1, `Kết quả: <b>${rt.out.join(', ')}</b>. Quy tắc: code đồng bộ chạy hết trước, rồi tới toàn bộ microtask (callback của Promise, phần code sau <code>await</code>), sau đó mới tới macrotask, mỗi lượt một cái (timer, sự kiện).`);
-    return { title: 'Event loop: vì sao in ra 1, 4, 3, 2', height: 280, steps };
+    snap(-2, -1, `Kết quả: <b>${rt.out.join(', ')}</b>. Quy tắc: code đồng bộ chạy hết trước, rồi tới toàn bộ microtask (callback của Promise, phần code sau <code>await</code>), sau đó mới tới macrotask, mỗi lượt một cái (timer, sự kiện).`, at('run(script)', 'while (microtasks', 'if (macrotasks'));
+    return { title: 'Event loop: vì sao in ra 1, 4, 3, 2', height: 280, lang: 'Pseudo code', code, steps };
   })());
 
   // ---------------------------------------------------------------- cache-aside
@@ -125,8 +154,27 @@
     const db = { banks: 39, selects: 0 };
     const cache = new Map();
     const steps = [];
+    const code = `// redis: an ioredis client, db: a mysql2/promise pool
+const TTL = 600; // seconds = 10 minutes
+
+async function getBanks() {
+  const cached = await redis.get('banks');
+  if (cached !== null) return JSON.parse(cached); // cache hit
+  // cache miss: read the database, then fill the cache
+  const [banks] = await db.query('SELECT * FROM banks');
+  await redis.set('banks', JSON.stringify(banks), 'EX', TTL);
+  return banks;
+}
+
+async function addBank(name) {
+  await db.query(
+    'INSERT INTO banks (name) VALUES (?)', [name]);
+  await redis.del('banks'); // the next read is a cache miss
+}`;
+    const at = lineFinder(code);
 
     // arrows: [store, slot, back, label, cls]. Each store has two arrow slots; `back` draws a dashed reply to the API.
+    // mark: { cache, db } are the classes of the two stores, line is the code the step executes.
     function shot(title, arrows, caption, mark = {}) {
       const cached = cache.get('banks');
       const stale = cached !== undefined && cached !== db.banks;
@@ -142,33 +190,33 @@
         const y = (store === 'cache' ? 60 : 188) + slot * 34;
         svg += back ? D.arrow(392, y, 146, y, (cls + ' dash').trim(), label) : D.arrow(146, y, 392, y, cls, label);
       }
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: mark.line });
     }
 
     shot('Màn hình chọn ngân hàng gọi GET /banks', [],
       `Danh sách ngân hàng liên kết được đọc vài chục lần mỗi giây nhưng cả tuần mới đổi một lần, nên đáng lưu vào cache (bộ nhớ tạm, đọc nhanh hơn database). Với cache-aside, chính API tự đọc và ghi cả cache lẫn database. Lúc đầu cache chưa có gì.`);
     shot('Lần đọc 1', [['cache', 0, false, 'GET banks', 'hi'], ['cache', 1, true, 'không có (cache miss)', 'bad']],
-      'Lần đọc 1: API hỏi cache trước. Cache chưa có khoá (key) <code>banks</code>: trường hợp này gọi là <b>cache miss</b>.');
+      'Lần đọc 1: API hỏi cache trước. Cache chưa có khoá (key) <code>banks</code>: trường hợp này gọi là <b>cache miss</b>.', { line: at('redis.get') });
     db.selects++;
     const fresh = db.banks;
     shot('Lần đọc 1', [['cache', 0, false, 'GET banks', 'dim'], ['cache', 1, true, 'không có (cache miss)', 'dim'], ['db', 0, false, 'SELECT * FROM banks', 'hi'], ['db', 1, true, `${fresh} ngân hàng`, 'hi']],
-      `Vì cache miss, API phải hỏi database, nơi giữ dữ liệu gốc, và nhận về ${fresh} ngân hàng. Đường này chậm hơn đọc cache.`, { db: 'hi' });
+      `Vì cache miss, API phải hỏi database, nơi giữ dữ liệu gốc, và nhận về ${fresh} ngân hàng. Đường này chậm hơn đọc cache.`, { db: 'hi', line: at('SELECT * FROM banks') });
     cache.set('banks', fresh);
     shot('Lần đọc 1', [['cache', 0, false, `SET banks, TTL ${TTL}`, 'hi']],
-      `Trước khi trả lời, API ghi kết quả vào cache kèm thời hạn (TTL) ${TTL}. Hết hạn thì khoá tự bị xoá, nên dữ liệu trong cache không thể cũ mãi.`, { cache: 'hi' });
+      `Trước khi trả lời, API ghi kết quả vào cache kèm thời hạn (TTL) ${TTL}. Hết hạn thì khoá tự bị xoá, nên dữ liệu trong cache không thể cũ mãi.`, { cache: 'hi', line: at('redis.set') });
     shot('Lần đọc 2', [['cache', 0, false, 'GET banks', 'ok'], ['cache', 1, true, `${cache.get('banks')} ngân hàng (cache hit)`, 'ok']],
-      `Lần đọc 2: cache đã có khoá <code>banks</code>, gọi là <b>cache hit</b>. API trả lời ngay từ bộ nhớ, không phải hỏi database: bộ đếm số lần database bị hỏi vẫn là ${db.selects}.`, { cache: 'ok', db: 'dim' });
+      `Lần đọc 2: cache đã có khoá <code>banks</code>, gọi là <b>cache hit</b>. API trả lời ngay từ bộ nhớ, không phải hỏi database: bộ đếm số lần database bị hỏi vẫn là ${db.selects}.`, { cache: 'ok', db: 'dim', line: at('redis.get', 'cache hit') });
     db.banks++;
     shot('Quản trị viên thêm một ngân hàng', [['db', 0, false, 'INSERT INTO banks ...', 'hi']],
-      `Quản trị viên thêm một ngân hàng: database có ${db.banks} dòng, nhưng cache vẫn giữ bản cũ ${cache.get('banks')} ngân hàng. Request nào đọc lúc này sẽ nhận dữ liệu cũ.`, { db: 'hi' });
+      `Quản trị viên thêm một ngân hàng: database có ${db.banks} dòng, nhưng cache vẫn giữ bản cũ ${cache.get('banks')} ngân hàng. Request nào đọc lúc này sẽ nhận dữ liệu cũ.`, { db: 'hi', line: at.in('function addBank', 'await db.query(', 'INSERT INTO banks') });
     cache.delete('banks');
     shot('Quản trị viên thêm một ngân hàng', [['cache', 0, false, 'DEL banks', 'hi']],
-      'Vì vậy ngay sau khi ghi database, API <b>xoá khoá</b> <code>banks</code> trong cache. Cache lại trống, nên không request nào còn đọc được bản cũ.');
+      'Vì vậy ngay sau khi ghi database, API <b>xoá khoá</b> <code>banks</code> trong cache. Cache lại trống, nên không request nào còn đọc được bản cũ.', { line: at('redis.del') });
     db.selects++;
     cache.set('banks', db.banks);
     shot('Lần đọc 3', [['cache', 0, false, '1. GET banks: miss', ''], ['db', 0, false, '2. SELECT * FROM banks', ''], ['db', 1, true, `${db.banks} ngân hàng`, ''], ['cache', 1, false, `3. SET banks, TTL ${TTL}`, 'ok']],
-      `Lần đọc 3 gặp cache miss, nên API hỏi database và nạp vào cache bản mới ${db.banks} ngân hàng. Quy tắc: đọc cache trước; miss thì đọc database rồi ghi vào cache kèm TTL; dữ liệu đổi thì xoá khoá.`, { cache: 'ok' });
-    return { title: 'Cache-aside: miss, hit, rồi xoá khoá khi dữ liệu đổi', height: 258, steps };
+      `Lần đọc 3 gặp cache miss, nên API hỏi database và nạp vào cache bản mới ${db.banks} ngân hàng. Quy tắc: đọc cache trước; miss thì đọc database rồi ghi vào cache kèm TTL; dữ liệu đổi thì xoá khoá.`, { cache: 'ok', line: at('redis.get', 'SELECT * FROM banks', 'redis.set') });
+    return { title: 'Cache-aside: miss, hit, rồi xoá khoá khi dữ liệu đổi', height: 258, lang: 'JavaScript', code, steps };
   })());
 
   // ---------------------------------------------------------------- message-queue
@@ -177,8 +225,27 @@
     const publish = (tx) => consumers.forEach((c) => c.queue.push(tx));   // every consumer gets its own copy
     const work = () => consumers.forEach((c) => { if (c.up) c.done.push(...c.queue.splice(0)); });
     const steps = [];
+    const code = `// Producer: the transfer API
+app.post('/transfers', async (req, res) => {
+  const tx = await saveTransfer(req.body);
+  await queue.publish('transfer.done', { id: tx.id });
+  res.status(201).json(tx); // respond now, do not wait
+});
 
-    function fanOut(apiNote, fresh, caption) {
+// Consumer: the reward-points service
+const SQL = 'INSERT INTO reward_points'
+  + ' (transaction_id, points) VALUES (?, 10)';
+queue.subscribe('transfer.done', async (msg) => {
+  try {
+    await db.query(SQL, [msg.body.id]);
+  } catch (err) { // MySQL: transaction_id already there
+    if (err.code !== 'ER_DUP_ENTRY') throw err;
+  }
+  msg.ack(); // not acknowledged = delivered again later
+});`;
+    const at = lineFinder(code);
+
+    function fanOut(apiNote, fresh, caption, marked) {
       let svg = small(293, 20, 'Hàng chờ riêng của từng consumer', 'bold') + small(505, 20, 'Consumer', 'bold')
         + mono(77, 106, 'POST /transfers', 'small') + node(12, 122, 130, 60, 'API', 'chuyển tiền') + small(77, 198, apiNote, 'ok bold');
       consumers.forEach((c, i) => {
@@ -189,30 +256,30 @@
         svg += D.arrow(378, y, 426, y, c.up ? '' : 'dim') + node(430, y - 22, 150, 44, c.name, c.up ? '' : 'đang sập', cls)
           + small(505, y + 35, c.done.length ? `đã xử lý: ${c.done.join(', ')}` : 'chưa xử lý tin nào', cls === 'ok' ? 'ok' : '');
       });
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: marked });
     }
 
     fanOut('', [], 'Chuyển tiền xong còn ba việc chậm: gửi thông báo đẩy, gửi email, cộng điểm thưởng. Nếu API tự làm cả ba, người dùng phải chờ cả ba việc xong, và chỉ cần một dịch vụ sập là lệnh chuyển tiền lỗi theo.');
     publish(991);
-    fanOut('991: trả lời ngay', [991], 'API chỉ ghi giao dịch 991, gửi một tin (message) vào queue rồi <b>trả lời ngay</b>. Tin được chép vào hàng chờ riêng của từng consumer (dịch vụ nhận tin để xử lý), mỗi bên một bản: đây là kiểu publish/subscribe. Nếu ba consumer đọc chung một hàng chờ thì mỗi tin chỉ tới một bên.');
+    fanOut('991: trả lời ngay', [991], 'API chỉ ghi giao dịch 991, gửi một tin (message) vào queue rồi <b>trả lời ngay</b>. Tin được chép vào hàng chờ riêng của từng consumer (dịch vụ nhận tin để xử lý), mỗi bên một bản: đây là kiểu publish/subscribe. Nếu ba consumer đọc chung một hàng chờ thì mỗi tin chỉ tới một bên.', at('saveTransfer', 'queue.publish', 'res.status'));
     work();
-    fanOut('991: trả lời ngay', [], 'Mỗi consumer tự lấy bản của mình và xử lý sau, theo tốc độ riêng. Người dùng thì đã nhận kết quả chuyển tiền từ bước trước.');
+    fanOut('991: trả lời ngay', [], 'Mỗi consumer tự lấy bản của mình và xử lý sau, theo tốc độ riêng. Người dùng thì đã nhận kết quả chuyển tiền từ bước trước.', at('queue.subscribe'));
     consumers[1].up = false;
     publish(992);
     publish(993);
     work();
     const waiting = consumers[1].queue.length;
-    fanOut('992, 993: vẫn trả lời', [992, 993], `Dịch vụ email sập. Giao dịch 992 và 993 vẫn chạy bình thường: hai consumer kia xử lý như cũ, còn ${waiting} tin dành cho email thì <b>nằm chờ</b> trong hàng chờ.`);
+    fanOut('992, 993: vẫn trả lời', [992, 993], `Dịch vụ email sập. Giao dịch 992 và 993 vẫn chạy bình thường: hai consumer kia xử lý như cũ, còn ${waiting} tin dành cho email thì <b>nằm chờ</b> trong hàng chờ.`, at('queue.publish', 'res.status'));
     consumers[1].up = true;
     work();
-    fanOut('', [], `Dịch vụ email chạy lại và xử lý nốt ${waiting} tin đang chờ: không mất email nào. Queue tách rời các dịch vụ, nên dịch vụ này sập không kéo sập dịch vụ kia.`);
+    fanOut('', [], `Dịch vụ email chạy lại và xử lý nốt ${waiting} tin đang chờ: không mất email nào. Queue tách rời các dịch vụ, nên dịch vụ này sập không kéo sập dịch vụ kia.`, at('queue.subscribe'));
 
     // Second part: at-least-once delivery against a unique constraint.
     const POINTS = 10;
     const table = new Map();   // transaction_id -> points; the Map key plays the unique constraint
     const insert = (tx, points) => (table.has(tx) ? 0 : (table.set(tx, points), 1));   // rows written
     const pending = [991, 991];
-    function zoom(result, caption) {
+    function zoom(result, caption, marked) {
       const total = [...table.values()].reduce((sum, p) => sum + p, 0);
       let svg = D.text(320, 18, 'Tin 991 bị giao hai lần cho consumer điểm thưởng', 'bold')
         + D.box(24, 84, 170, 44, '', 'dim dash') + small(109, 142, pending.length ? `${pending.length} bản đang chờ` : 'hàng chờ trống');
@@ -227,18 +294,18 @@
           + D.text(320, 198, result.text, result.cls);
       }
       svg += D.box(170, 226, 300, 40, `Điểm thưởng của người dùng: ${total}`, total === POINTS ? 'ok' : '');
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: marked });
     }
-    zoom(null, 'Đa số queue chỉ bảo đảm giao mỗi tin <b>ít nhất một lần</b>: nếu consumer xử lý xong mà lời xác nhận bị mất thì queue giao lại tin đó. Trong ví dụ này, tin 991 tới consumer điểm thưởng hai lần.');
+    zoom(null, 'Đa số queue chỉ bảo đảm giao mỗi tin <b>ít nhất một lần</b>: nếu consumer xử lý xong mà lời xác nhận bị mất thì queue giao lại tin đó. Trong ví dụ này, tin 991 tới consumer điểm thưởng hai lần.', at('msg.ack()'));
     let tx = pending.shift();
     let written = insert(tx, POINTS);
     zoom({ tx, cls: 'ok', text: `${written} dòng được thêm: cộng ${POINTS} điểm` },
-      `Lần giao thứ nhất: consumer ghi ${written} dòng vào bảng điểm thưởng, người dùng được cộng ${POINTS} điểm. Bảng có ràng buộc unique trên <code>transaction_id</code>: không được có hai dòng trùng <code>transaction_id</code>.`);
+      `Lần giao thứ nhất: consumer ghi ${written} dòng vào bảng điểm thưởng, người dùng được cộng ${POINTS} điểm. Bảng có ràng buộc unique trên <code>transaction_id</code>: không được có hai dòng trùng <code>transaction_id</code>.`, at('await db.query'));
     tx = pending.shift();
     written = insert(tx, POINTS);
     zoom({ tx, cls: 'bad', text: `Trùng transaction_id: database từ chối, ${written} dòng được thêm` },
-      `Lần giao thứ hai: trùng <code>transaction_id</code> nên database từ chối. Lần ghi này không đổi gì, tổng vẫn là ${[...table.values()][0]} điểm. Quy tắc: tin có thể tới hai lần, nên consumer phải idempotent, tức xử lý một tin nhiều lần vẫn cho kết quả như xử lý một lần.`);
-    return { title: 'Message queue: trả lời ngay, xử lý sau, chịu được tin lặp', height: 290, steps };
+      `Lần giao thứ hai: trùng <code>transaction_id</code> nên database từ chối. Lần ghi này không đổi gì, tổng vẫn là ${[...table.values()][0]} điểm. Quy tắc: tin có thể tới hai lần, nên consumer phải idempotent, tức xử lý một tin nhiều lần vẫn cho kết quả như xử lý một lần.`, at('await db.query', 'catch (err)', 'ER_DUP_ENTRY'));
+    return { title: 'Message queue: trả lời ngay, xử lý sau, chịu được tin lặp', height: 290, lang: 'JavaScript', code, steps };
   })());
 
   // ---------------------------------------------------------------- token-bucket
@@ -252,6 +319,24 @@
     let rejected = 0;
     const history = [[0, level]];
     const steps = [];
+    // The same arithmetic as wait() and hit() below, written the way a server does it: no timer, refill on arrival.
+    const code = `const CAPACITY = 10; // the bucket holds at most 10 tokens
+const RATE = 1; // tokens added per second
+let tokens = CAPACITY; // the bucket starts full
+let last = Date.now();
+
+// One bucket here; real code keeps one per user or IP
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  // refill for the time passed since the last request
+  const elapsed = (now - last) / 1000; // in seconds
+  tokens = Math.min(CAPACITY, tokens + elapsed * RATE);
+  last = now;
+  if (tokens < 1) return res.status(429).end(); // empty
+  tokens -= 1; // this request pays one token
+  next();
+}`;
+    const at = lineFinder(code);
     const wait = (seconds) => {
       for (let i = 0; i < seconds; i++) { now++; level = Math.min(CAPACITY, level + RATE); history.push([now, level]); }
     };
@@ -266,7 +351,7 @@
     const px = (t) => 216 + t * 26;
     const py = (v) => 246 - v * 6;
 
-    function shot(codes, caption) {
+    function shot(codes, caption, marked) {
       let svg = D.pointer(90, 58, `+${RATE} token mỗi giây`, '', 'down') + '<polyline class="d-line" points="34,58 34,248 146,248 146,58"/>';
       for (let i = 0; i < CAPACITY; i++) svg += D.box(40, 64 + (CAPACITY - 1 - i) * 18, 100, 16, '', i < level ? 'ok' : 'dim dash');   // slot 0 is the bottom
       svg += D.text(90, 264, `${level}/${CAPACITY} token`, level === 0 ? 'bold bad' : 'bold')
@@ -285,28 +370,28 @@
         + small(208, py(CAPACITY), CAPACITY, 'right') + small(208, py(0), 0, 'right');
       for (let t = 0; t <= END; t += 5) svg += line(px(t), py(0), px(t), py(0) + 5, 'dim') + small(px(t), py(0) + 16, `${t} s`);
       svg += `<polyline class="d-line hi" points="${points.join(' ')}"/><circle class="d-head hi" cx="${px(now)}" cy="${py(level)}" r="4"/>`;
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: marked });
     }
 
-    shot([], `Rate limiting (giới hạn tốc độ gửi request) bằng token bucket: một cái thùng chứa tối đa ${CAPACITY} token, lúc đầu đang đầy, và mỗi giây được thêm ${RATE} token. Mỗi request phải lấy 1 token mới được đi qua.`);
+    shot([], `Rate limiting (giới hạn tốc độ gửi request) bằng token bucket: một cái thùng chứa tối đa ${CAPACITY} token, lúc đầu đang đầy, và mỗi giây được thêm ${RATE} token. Mỗi request phải lấy 1 token mới được đi qua.`, at('const CAPACITY', 'const RATE', 'let tokens'));
     let codes = hit(7);
-    shot(codes, `Một loạt ${codes.length} request tới cùng lúc. Thùng còn đủ token nên cả ${codes.length} đều qua, còn lại ${level} token. Thùng đầy cho phép gửi <b>dồn</b> nhiều request trong chốc lát.`);
+    shot(codes, `Một loạt ${codes.length} request tới cùng lúc. Thùng còn đủ token nên cả ${codes.length} đều qua, còn lại ${level} token. Thùng đầy cho phép gửi <b>dồn</b> nhiều request trong chốc lát.`, at('tokens -= 1', 'next();'));
     let before = level;
     codes = hit(5);
-    shot(codes, `Thêm ${codes.length} request nữa tới trong cùng giây đó: ${before} request lấy ${before} token cuối, ${codes.length - before} request tới sau gặp thùng rỗng nên bị từ chối với mã <code>429 Too Many Requests</code>.`);
+    shot(codes, `Thêm ${codes.length} request nữa tới trong cùng giây đó: ${before} request lấy ${before} token cuối, ${codes.length - before} request tới sau gặp thùng rỗng nên bị từ chối với mã <code>429 Too Many Requests</code>.`, at('status(429)', 'tokens -= 1'));
     wait(1);
     before = level;
     codes = hit(3);
-    shot(codes, `Sang giây thứ ${now}, thùng được thêm đúng ${RATE} token. Có ${codes.length} request tới: ${before} request qua, ${codes.length - before} request nhận 429. Khi thùng đã cạn, tốc độ cho qua bị ép về ${RATE} request mỗi giây.`);
+    shot(codes, `Sang giây thứ ${now}, thùng được thêm đúng ${RATE} token. Có ${codes.length} request tới: ${before} request qua, ${codes.length - before} request nhận 429. Khi thùng đã cạn, tốc độ cho qua bị ép về ${RATE} request mỗi giây.`, at('const elapsed', 'Math.min', 'status(429)', 'tokens -= 1'));
     wait(4);
-    shot([], `Client ngừng gửi trong 4 giây. Mỗi giây thùng được thêm ${RATE} token nên lên ${level} token: client dần có lại quyền gửi dồn.`);
+    shot([], `Client ngừng gửi trong 4 giây. Mỗi giây thùng được thêm ${RATE} token nên lên ${level} token: client dần có lại quyền gửi dồn.`, at('const elapsed', 'Math.min'));
     before = level;
     codes = hit(2);
-    shot(codes, `Ở giây thứ ${now} có ${codes.length} request tới: cả hai đều qua vì thùng đang có ${before} token, sau đó thùng còn ${level} token.`);
+    shot(codes, `Ở giây thứ ${now} có ${codes.length} request tới: cả hai đều qua vì thùng đang có ${before} token, sau đó thùng còn ${level} token.`, at('tokens -= 1', 'next();'));
     before = level;
     wait(10);
-    shot([], `Client nghỉ thêm 10 giây: ${before} + 10 = ${before + 10}, nhưng thùng chỉ chứa được ${CAPACITY} token nên phần thừa bị bỏ. Quy tắc: gửi dồn được tối đa ${CAPACITY} request một lúc, nhưng tính về lâu dài thì không quá ${RATE} request mỗi giây.`);
-    return { title: 'Token bucket: thùng 10 token, mỗi giây thêm 1', height: 280, steps };
+    shot([], `Client nghỉ thêm 10 giây: ${before} + 10 = ${before + 10}, nhưng thùng chỉ chứa được ${CAPACITY} token nên phần thừa bị bỏ. Quy tắc: gửi dồn được tối đa ${CAPACITY} request một lúc, nhưng tính về lâu dài thì không quá ${RATE} request mỗi giây.`, at('Math.min'));
+    return { title: 'Token bucket: thùng 10 token, mỗi giây thêm 1', height: 280, lang: 'JavaScript', code, steps };
   })());
 
   // ---------------------------------------------------------------- race-condition
@@ -316,10 +401,34 @@
     const voucher = { remaining: START };
     const seen = {};
     const steps = [];
+    const code = `// db: a mysql2/promise pool
+// Way 1 (wrong): read, check in code, then write
+async function useVoucherUnsafe() {
+  const [rows] = await db.query(
+    'SELECT remaining FROM vouchers WHERE id = 9');
+  const remaining = rows[0].remaining;
+  if (remaining <= 0) return 'sold out';
+  await db.query('UPDATE vouchers SET remaining = ?' +
+    ' WHERE id = 9', [remaining - 1]);
+  return 'used';
+}
+
+// Way 2 (right): the database checks and subtracts at once
+async function useVoucher() {
+  const [result] = await db.query(
+    'UPDATE vouchers SET remaining = remaining - 1' +
+    ' WHERE id = 9 AND remaining > 0');
+  if (result.affectedRows === 0) return 'sold out';
+  return 'used';
+}`;
+    const at = lineFinder(code);
+    const select = at('const [rows]', 'SELECT remaining', 'const remaining');
+    const checkWrite = at.in('function useVoucherUnsafe', 'if (remaining <= 0)', 'SET remaining = ?', '[remaining - 1]', "return 'used'");
+    const update = at('const [result]', 'remaining = remaining - 1', 'AND remaining > 0');
     let rows = [];
     let used = 0;
     let frame = {};
-    const push = (caption, more = {}) => steps.push({ caption, svg: timeline({ left: 'Request A', right: 'Request B', shared: 'remaining', start: START, rows, ...frame, ...more }) });
+    const push = (marked, caption, more = {}) => steps.push({ caption, line: marked, svg: timeline({ left: 'Request A', right: 'Request B', shared: 'remaining', start: START, rows, ...frame, ...more }) });
 
     // Way 1: read, decide in application code, then write.
     const read = (side) => {
@@ -333,15 +442,15 @@
       rows.push({ [side]: { code: `UPDATE … SET remaining = ${voucher.remaining}`, note: `${seen[side]} > 0 nên cho dùng mã`, cls: used > START ? 'bad' : '' }, value: voucher.remaining, from: side });
     };
     frame = { title: 'Cách 1: đọc, kiểm tra trong code, rồi mới ghi' };
-    push(`Mã giảm giá còn đúng ${START} lượt (<code>remaining = ${START}</code>). Hai người bấm dùng gần như cùng lúc, nên hai request A và B chạy song song. Thời gian chạy từ trên xuống.`);
+    push([], `Mã giảm giá còn đúng ${START} lượt (<code>remaining = ${START}</code>). Hai người bấm dùng gần như cùng lúc, nên hai request A và B chạy song song. Thời gian chạy từ trên xuống.`);
     read('l');
-    push(`A đọc <code>remaining</code> và thấy còn ${seen.l} lượt. A chưa kịp ghi gì.`);
+    push(select, `A đọc <code>remaining</code> và thấy còn ${seen.l} lượt. A chưa kịp ghi gì.`);
     read('r');
-    push(`Ngay lúc đó B cũng đọc. A chưa trừ nên B <b>cũng thấy còn ${seen.r}</b>. Từ đây cả hai request cùng dựa vào một con số sắp không còn đúng.`);
+    push(select, `Ngay lúc đó B cũng đọc. A chưa trừ nên B <b>cũng thấy còn ${seen.r}</b>. Từ đây cả hai request cùng dựa vào một con số sắp không còn đúng.`);
     checkThenWrite('l');
-    push(`A kiểm tra ${seen.l} &gt; 0, cho dùng mã và ghi <code>remaining = ${voucher.remaining}</code>.`);
+    push(checkWrite, `A kiểm tra ${seen.l} &gt; 0, cho dùng mã và ghi <code>remaining = ${voucher.remaining}</code>.`);
     checkThenWrite('r');
-    push(`B kiểm tra con số <b>đã đọc từ trước</b> (${seen.r} &gt; 0), nên cũng cho dùng mã và ghi ${voucher.remaining}. Mã còn ${START} lượt mà được dùng ${used} lần. Đó là race condition: giữa bước kiểm tra và bước ghi của một request, request khác đã đổi dữ liệu.`,
+    push(checkWrite, `B kiểm tra con số <b>đã đọc từ trước</b> (${seen.r} &gt; 0), nên cũng cho dùng mã và ghi ${voucher.remaining}. Mã còn ${START} lượt mà được dùng ${used} lần. Đó là race condition: giữa bước kiểm tra và bước ghi của một request, request khác đã đổi dữ liệu.`,
       { footer: `Mã còn ${START} lượt nhưng đã được dùng ${used} lần`, footerCls: 'bad' });
 
     // Way 2: one conditional UPDATE; the database runs the two statements one after the other.
@@ -356,13 +465,13 @@
       return changed;
     };
     frame = { title: 'Cách 2: database kiểm tra và trừ trong một câu lệnh', extra: D.box(12, 216, 616, 34, '', 'hi') + mono(320, 233, SQL) };
-    push('Cách sửa: gộp kiểm tra và trừ vào <b>một</b> câu <code>UPDATE</code> có điều kiện. Database khoá dòng trong lúc cập nhật, nên hai câu lệnh phải chạy lần lượt, không xen vào nhau được.');
+    push(update.slice(1), 'Cách sửa: gộp kiểm tra và trừ vào <b>một</b> câu <code>UPDATE</code> có điều kiện. Database khoá dòng trong lúc cập nhật, nên hai câu lệnh phải chạy lần lượt, không xen vào nhau được.');
     let changed = conditionalUpdate('l');
-    push(`Câu lệnh của A chạy trước: điều kiện <code>remaining &gt; 0</code> đúng, <b>${changed} dòng</b> bị đổi, <code>remaining</code> về ${voucher.remaining}. A cho dùng mã.`);
+    push([...update, ...at.in('function useVoucher()', "return 'used'")], `Câu lệnh của A chạy trước: điều kiện <code>remaining &gt; 0</code> đúng, <b>${changed} dòng</b> bị đổi, <code>remaining</code> về ${voucher.remaining}. A cho dùng mã.`);
     changed = conditionalUpdate('r');
-    push(`Câu lệnh của B chạy sau và thấy <code>remaining = ${voucher.remaining}</code>: điều kiện sai, <b>${changed} dòng</b> bị đổi, B báo hết lượt. Quy tắc: không tách kiểm tra và ghi thành hai bước; để database vừa kiểm tra vừa ghi trong một câu lệnh.`,
+    push([...update, ...at('affectedRows === 0')], `Câu lệnh của B chạy sau và thấy <code>remaining = ${voucher.remaining}</code>: điều kiện sai, <b>${changed} dòng</b> bị đổi, B báo hết lượt. Quy tắc: không tách kiểm tra và ghi thành hai bước; để database vừa kiểm tra vừa ghi trong một câu lệnh.`,
       { footer: `Mã được dùng đúng ${used} lần`, footerCls: 'ok' });
-    return { title: 'Race condition: hai request cùng dùng một mã giảm giá', height: 320, steps };
+    return { title: 'Race condition: hai request cùng dùng một mã giảm giá', height: 320, lang: 'JavaScript', code, steps };
   })());
 
   // ---------------------------------------------------------------- scale-out
@@ -370,6 +479,26 @@
     const SMALL = 1000;   // requests per second one small machine can serve
     const BIG = 2000;
     const steps = [];
+    const code = `servers = [api1]                    // 1,000 req/s
+// Vertical scaling: swap it for a bigger machine
+servers = [biggest]                 // 2,000 req/s: ceiling
+// Horizontal scaling: more machines, a load balancer
+servers = [api1, api2, api3, api4]  // 4 x 1,000 req/s
+next = 0
+function pickServer() {             // round robin
+  server = servers[next]
+  next = (next + 1) % servers.length
+  return server
+}
+
+// Session, in the code of every API server
+user = memory[sessionId]            // this machine only
+user = redis.get(sessionId)         // shared by all machines
+
+// Database
+db = primary                        // one database for all
+db = isWrite(sql) ? primary : pickReplica()`;
+    const at = lineFinder(code);
     const percent = (load, capacity) => Math.round(load / capacity * 100);
     const bar = (x, y, w, h, ratio, cls) => `<rect class="d-cell" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`
       + `<rect class="d-cell solid ${cls}" x="${x}" y="${y}" width="${Math.round(w * Math.min(1, ratio))}" height="${h}" rx="3"/>`;
@@ -411,32 +540,51 @@
       }
       return svg;
     }
-    const push = (svg, caption) => steps.push({ svg, caption });
+    const push = (svg, caption, marked) => steps.push({ svg, caption, line: marked });
 
     push(single('Ngày thường', 600, SMALL, '1 máy API'),
-      `Ngày thường: 600 request mỗi giây đổ vào một máy chạy API, máy này chịu được ${fmt(SMALL)}. Máy chỉ mới dùng ${percent(600, SMALL)}% sức, mọi thứ ổn.`);
+      `Ngày thường: 600 request mỗi giây đổ vào một máy chạy API, máy này chịu được ${fmt(SMALL)}. Máy chỉ mới dùng ${percent(600, SMALL)}% sức, mọi thứ ổn.`, at('[api1] '));
     push(single('Ngày khuyến mãi', 1500, SMALL, '1 máy API'),
-      `Ngày khuyến mãi, tải tăng lên ${fmt(1500)} request mỗi giây, bằng ${percent(1500, SMALL)}% sức của máy. Request phải xếp hàng chờ, phản hồi chậm dần rồi timeout (quá thời gian chờ).`);
+      `Ngày khuyến mãi, tải tăng lên ${fmt(1500)} request mỗi giây, bằng ${percent(1500, SMALL)}% sức của máy. Request phải xếp hàng chờ, phản hồi chậm dần rồi timeout (quá thời gian chờ).`, at('[api1] '));
     push(single('Chiều dọc: máy mạnh hơn', 1500, BIG, 'Máy lớn nhất', true),
-      `<b>Mở rộng chiều dọc:</b> đổi sang một máy mạnh hơn, chịu được ${fmt(BIG)}, tải còn ${percent(1500, BIG)}%. Cách này làm nhanh, không phải sửa code. Nhưng giả sử đây đã là máy lớn nhất mua được.`);
+      `<b>Mở rộng chiều dọc:</b> đổi sang một máy mạnh hơn, chịu được ${fmt(BIG)}, tải còn ${percent(1500, BIG)}%. Cách này làm nhanh, không phải sửa code. Nhưng giả sử đây đã là máy lớn nhất mua được.`, at('[biggest]'));
     push(single('Chiều dọc: đụng trần', 3000, BIG, 'Máy lớn nhất', true),
-      `Tải tăng tiếp lên ${fmt(3000)}: máy lại quá tải (${percent(3000, BIG)}%) mà không còn máy nào lớn hơn để đổi. Mở rộng chiều dọc có <b>trần</b>. Hơn nữa hệ thống chỉ có máy duy nhất này, máy hỏng là cả hệ thống ngừng.`);
+      `Tải tăng tiếp lên ${fmt(3000)}: máy lại quá tải (${percent(3000, BIG)}%) mà không còn máy nào lớn hơn để đổi. Mở rộng chiều dọc có <b>trần</b>. Hơn nữa hệ thống chỉ có máy duy nhất này, máy hỏng là cả hệ thống ngừng.`, at('[biggest]'));
     push(cluster('Chiều ngang: thêm máy', 3000, 4),
-      `<b>Mở rộng chiều ngang:</b> đặt 4 máy nhỏ sau một load balancer (bộ cân bằng tải), thành phần chia đều request cho các máy. Mỗi máy nhận ${3000 / 4} (${percent(3000 / 4, SMALL)}%). Cần thêm sức thì thêm máy, hết cao điểm thì bớt máy đi.`);
+      `<b>Mở rộng chiều ngang:</b> đặt 4 máy nhỏ sau một load balancer (bộ cân bằng tải), thành phần chia đều request cho các máy. Mỗi máy nhận ${3000 / 4} (${percent(3000 / 4, SMALL)}%). Cần thêm sức thì thêm máy, hết cao điểm thì bớt máy đi.`, at('[api1, api2', 'server = servers[next]', 'next = (next + 1)', 'return server'));
     push(cluster('Session nằm trong máy?', 3000, 4, { hot: [0, 2], notes: { 0: { text: 'giữ session của An', cls: 'ok' }, 2: { text: 'An là ai?', cls: 'bad' } } }),
-      'Điều kiện để chia request như vậy: ứng dụng không được giữ trạng thái (như session đăng nhập) trong bộ nhớ của riêng từng máy. Ví dụ An đăng nhập ở Máy 1, request kế tiếp của An bị chia sang Máy 3, mà Máy 3 không có session của An.');
+      'Điều kiện để chia request như vậy: ứng dụng không được giữ trạng thái (như session đăng nhập) trong bộ nhớ của riêng từng máy. Ví dụ An đăng nhập ở Máy 1, request kế tiếp của An bị chia sang Máy 3, mà Máy 3 không có session của An.', at('memory[sessionId]'));
     push(cluster('Session ra kho dùng chung', 3000, 4, { hot: [0, 2], redis: true }),
-      'Cách sửa: đưa session ra một kho dùng chung (Redis hoặc database). Máy nào cũng đọc được session nên máy nào cũng phục vụ được An. Các máy trở thành <b>stateless</b> (không giữ trạng thái riêng): một máy hỏng thì các máy còn lại vẫn chạy.');
+      'Cách sửa: đưa session ra một kho dùng chung (Redis hoặc database). Máy nào cũng đọc được session nên máy nào cũng phục vụ được An. Các máy trở thành <b>stateless</b> (không giữ trạng thái riêng): một máy hỏng thì các máy còn lại vẫn chạy.', at('redis.get(sessionId)'));
     push(cluster('Nút thắt mới: database', 3000, 4, { redis: true, db: 'hot' }),
-      'Giờ nút thắt (bottleneck) chuyển sang database: 4 máy API cùng dồn truy vấn vào một database duy nhất, và thêm máy API không giúp gì cho database.');
+      'Giờ nút thắt (bottleneck) chuyển sang database: 4 máy API cùng dồn truy vấn vào một database duy nhất, và thêm máy API không giúp gì cho database.', at('db = primary'));
     push(cluster('Database: thêm replica', 3000, 4, { redis: true, db: 'replicas' }),
-      'Thêm các bản sao chỉ đọc của database (replica): lệnh ghi đi vào database chính, lệnh đọc chia cho các replica. Quy tắc: chiều dọc làm nhanh nhưng có trần; chiều ngang cần ứng dụng stateless; khi tải ghi quá lớn thì tính tới sharding (chia dữ liệu ra nhiều database).');
-    return { title: 'Mở rộng hệ thống: chiều dọc, chiều ngang, rồi tới database', height: 284, steps };
+      'Thêm các bản sao chỉ đọc của database (replica): lệnh ghi đi vào database chính, lệnh đọc chia cho các replica. Quy tắc: chiều dọc làm nhanh nhưng có trần; chiều ngang cần ứng dụng stateless; khi tải ghi quá lớn thì tính tới sharding (chia dữ liệu ra nhiều database).', at('isWrite(sql)'));
+    return { title: 'Mở rộng hệ thống: chiều dọc, chiều ngang, rồi tới database', height: 284, lang: 'Pseudo code', code, steps };
   })());
 
   // ---------------------------------------------------------------- process-thread
   Demo.register('process-thread', (() => {
     const steps = [];
+    const code = `counter = 0              // shared by every thread
+
+// No lock: both threads run this
+function increment() {
+  tmp = counter          // read (tmp is private to a thread)
+  tmp = tmp + 1          // add
+  counter = tmp          // write
+}
+
+// With a mutex: one thread at a time
+function safeIncrement() {
+  mutex.lock()           // waits while another thread has it
+  tmp = counter
+  tmp = tmp + 1
+  counter = tmp
+  mutex.unlock()
+}`;
+    const at = lineFinder(code);
+    const locked = at.in('function safeIncrement', 'tmp = counter', 'tmp = tmp + 1', 'counter = tmp');
     const proc = (x, w, title) => D.box(x, 44, w, 204, '', 'dash') + D.text(x + w / 2, 62, title, 'bold');
     const memory = (x, title, value, cls) => D.box(x, 162, 200, 64, '', cls) + small(x + 100, 180, title, cls) + mono(x + 100, 204, value, 'bold');
 
@@ -454,13 +602,14 @@
         + D.arrow(160, 120, 254, 159, 'hi') + D.arrow(480, 120, 386, 159, 'hi') + memory(220, 'Bộ nhớ dùng chung', 'counter = 0', 'hi')
         + D.text(320, 280, 'Cả hai thread cùng đọc và ghi được counter', 'hi'),
       caption: 'Thread là một luồng thực thi bên trong process. Hai thread của cùng một process <b>dùng chung bộ nhớ</b> (heap và biến toàn cục) nên trao đổi dữ liệu nhanh, nhưng cả hai cũng cùng sửa được biến <code>counter</code>. Chỉ stack, cùng các biến cục bộ như <code>tmp</code>, là mỗi thread có riêng.',
+      line: at('counter = 0'),
     });
 
     const shared = { counter: 0 };
     const tmp = {};
     let rows = [];
     let frame = {};
-    const push = (caption, more = {}) => steps.push({ caption, svg: timeline({ left: 'Thread 1', right: 'Thread 2', shared: 'counter', start: 0, rows, ...frame, ...more }) });
+    const push = (marked, caption, more = {}) => steps.push({ caption, line: marked, svg: timeline({ left: 'Thread 1', right: 'Thread 2', shared: 'counter', start: 0, rows, ...frame, ...more }) });
 
     // Without a lock: counter++ is read, add, write, and the scheduler may switch threads between any two of them.
     const read = (side) => {
@@ -474,13 +623,13 @@
     };
     frame = { title: 'Không khoá: counter++ là ba bước đọc, cộng, ghi' };
     read('l');
-    push(`Mỗi thread muốn tăng <code>counter</code> một lần, kết quả đúng phải là 2. Nhưng <code>counter++</code> gồm ba bước: đọc, cộng, ghi. Thread 1 vừa đọc được ${tmp.l}.`);
+    push(at.in('function increment', 'tmp = counter'), `Mỗi thread muốn tăng <code>counter</code> một lần, kết quả đúng phải là 2. Nhưng <code>counter++</code> gồm ba bước: đọc, cộng, ghi. Thread 1 vừa đọc được ${tmp.l}.`);
     read('r');
-    push(`Hệ điều hành chuyển quyền chạy sang Thread 2 trước khi Thread 1 kịp ghi. Thread 2 cũng đọc được ${tmp.r}.`);
+    push(at.in('function increment', 'tmp = counter'), `Hệ điều hành chuyển quyền chạy sang Thread 2 trước khi Thread 1 kịp ghi. Thread 2 cũng đọc được ${tmp.r}.`);
     write('l');
-    push(`Thread 1 chạy tiếp: cộng ${tmp.l} + 1 và ghi ${shared.counter} vào <code>counter</code>.`);
+    push(at.in('function increment', 'tmp = tmp + 1', 'counter = tmp'), `Thread 1 chạy tiếp: cộng ${tmp.l} + 1 và ghi ${shared.counter} vào <code>counter</code>.`);
     write('r');
-    push(`Thread 2 vẫn giữ số ${tmp.r} đã đọc từ trước, nên cũng ghi ${tmp.r} + 1 = ${shared.counter}, đè lên kết quả của Thread 1. Tăng hai lần mà <code>counter</code> chỉ là ${shared.counter}: mất một lần cập nhật.`,
+    push(at.in('function increment', 'tmp = tmp + 1', 'counter = tmp'), `Thread 2 vẫn giữ số ${tmp.r} đã đọc từ trước, nên cũng ghi ${tmp.r} + 1 = ${shared.counter}, đè lên kết quả của Thread 1. Tăng hai lần mà <code>counter</code> chỉ là ${shared.counter}: mất một lần cập nhật.`,
       { footer: `Tăng 2 lần nhưng counter = ${shared.counter}: mất một lần cập nhật`, footerCls: 'bad' });
 
     // With a mutex: only the owner may run the three steps.
@@ -500,16 +649,16 @@
     const first = lock('l');
     const second = lock('r');
     rows.push({ l: { code: 'lock()', note: lockNote(first) }, r: { code: 'lock()', note: lockNote(second), cls: second ? '' : 'bad' } });
-    push('Cách sửa: dùng mutex, một cái khoá mà mỗi lúc chỉ một thread giữ được. Thread nào muốn đụng vào <code>counter</code> phải giữ khoá trước. Thread 1 lấy được khoá; Thread 2 gọi <code>lock()</code> thì phải chờ.');
+    push(at('mutex.lock()'), 'Cách sửa: dùng mutex, một cái khoá mà mỗi lúc chỉ một thread giữ được. Thread nào muốn đụng vào <code>counter</code> phải giữ khoá trước. Thread 1 lấy được khoá; Thread 2 gọi <code>lock()</code> thì phải chờ.');
     increment('l');
-    push(`Thread 1 làm trọn cả ba bước đọc, cộng, ghi mà không bị xen ngang: <code>counter</code> = ${shared.counter}.`);
+    push(locked, `Thread 1 làm trọn cả ba bước đọc, cộng, ghi mà không bị xen ngang: <code>counter</code> = ${shared.counter}.`);
     unlock();
     rows.push({ l: { code: 'unlock()', note: 'nhả khoá' }, r: { code: 'lock()', note: 'tới lượt: ' + lockNote(lock('r')) } });
     increment('r', 'ok');
     unlock();
-    push(`Thread 1 nhả khoá, Thread 2 mới được vào: đọc ${shared.counter - 1}, ghi ${shared.counter}. Quy tắc: các thread dùng chung bộ nhớ, nên đoạn code sửa dữ liệu dùng chung phải được bảo vệ bằng khoá, để mỗi lúc chỉ một thread chạy đoạn đó.`,
+    push([...at('mutex.unlock()', 'mutex.lock()'), ...locked], `Thread 1 nhả khoá, Thread 2 mới được vào: đọc ${shared.counter - 1}, ghi ${shared.counter}. Quy tắc: các thread dùng chung bộ nhớ, nên đoạn code sửa dữ liệu dùng chung phải được bảo vệ bằng khoá, để mỗi lúc chỉ một thread chạy đoạn đó.`,
       { footer: `Tăng 2 lần, counter = ${shared.counter}: đúng`, footerCls: 'ok' });
-    return { title: 'Process, thread và vì sao cần mutex', height: 320, steps };
+    return { title: 'Process, thread và vì sao cần mutex', height: 320, lang: 'Pseudo code', code, steps };
   })());
 
   // ---------------------------------------------------------------- debounce-throttle
@@ -526,9 +675,32 @@
     const throttled = events.filter((t) => (t - lastCall >= THROTTLE ? ((lastCall = t), true) : false));
     const px = (t) => 142 + t * 0.305;
     const steps = [];
+    const code = `function debounce(fn, wait) { // here wait = 300
+  let timer;
+  return function (...args) {
+    clearTimeout(timer); // each event restarts the countdown
+    timer = setTimeout(() => {
+      fn.apply(this, args); // after wait ms without an event
+    }, wait);
+  };
+}
+
+function throttle(fn, wait) { // here wait = 200
+  let last = -Infinity; // time of the last call
+  return function (...args) {
+    const now = Date.now();
+    if (now - last < wait) return; // still locked: skip
+    last = now;
+    fn.apply(this, args); // leading edge: run at once
+  };
+}`;
+    const at = lineFinder(code);
+    const restart = at('clearTimeout(timer)', 'timer = setTimeout');
+    const fire = at.in('function debounce', 'fn.apply');
+    const gate = [...at('if (now - last < wait)', 'last = now'), ...at.in('function throttle', 'fn.apply')];
 
     // dNow and tNow: how far each track has been played (-1 = not started). cursor: the moment being looked at.
-    function push(dNow, tNow, cursor, caption) {
+    function push(dNow, tNow, cursor, caption, marked) {
       const label = (y, name, note, cls = '') => D.text(12, y - 9, name, 'small bold left ' + cls) + small(12, y + 9, note, 'left');
       const calls = (list, until) => list.filter((t) => t <= until).length;
       let svg = (cursor === null ? '' : D.text(12, 16, `Thời điểm: ${cursor} ms`, 'small bold left hi') + line(px(cursor), 78, px(cursor), 244, 'hi dash'))
@@ -557,18 +729,18 @@
         svg += line(px(t) + 10, 198, px(t + THROTTLE), 198, 'dash') + line(px(t + THROTTLE), 191, px(t + THROTTLE), 205)
           + D.box(px(t) - 10, 186, 20, 24, '', 'ok') + small(px(t), 222, `${t} ms`, 'ok');
       });
-      steps.push({ svg, caption });
+      steps.push({ svg, caption, line: marked });
     }
 
     const burst = events.filter((t) => t <= 500).length;
     push(-1, -1, null, `Người dùng gõ <code>nguyen</code> (${burst} phím, cách nhau 100 ms), nghỉ một chút rồi gõ thêm <code>vu</code>. Nếu mỗi phím gọi API tìm kiếm một lần thì có ${events.length} lần gọi, phần lớn là thừa.`);
-    push(500, -1, 500, `<b>Debounce ${DEBOUNCE} ms:</b> mỗi lần gõ phím, đồng hồ đếm ${DEBOUNCE} ms được đặt lại từ đầu, và hàm chỉ chạy khi đồng hồ đếm hết. Sáu phím đầu cách nhau 100 ms nên đồng hồ chưa lần nào đếm hết. Sau phím cuối của đợt này, ở 500 ms, đồng hồ sẽ đếm hết lúc ${debounced[0]} ms.`);
-    push(debounced[0], -1, debounced[0], `Tới ${debounced[0]} ms vẫn không có phím mới nên đồng hồ đếm hết: hàm chạy <b>một lần</b> cho cả ${burst} phím, với nội dung mới nhất là <code>nguyen</code>.`);
-    push(debounced[1], -1, debounced[1], `Hai phím <code>vu</code> lại đặt lại đồng hồ, nên lần gọi thứ hai rơi vào ${debounced[1]} ms. Tổng kết debounce: ${events.length} sự kiện gõ phím nhưng chỉ ${debounced.length} lần gọi, và lần gọi nào cũng xảy ra <b>sau khi người dùng ngừng</b> gõ.`);
-    push(END, 100, 100, `<b>Throttle ${THROTTLE} ms:</b> hàm chạy ngay với sự kiện đầu tiên, ở ${throttled[0]} ms, rồi bị khoá ${THROTTLE} ms. Phím gõ ở 100 ms rơi vào lúc hàm đang bị khoá nên bị bỏ qua (ô mờ).`);
-    push(END, 500, 500, `Hết thời gian khoá, hàm chạy với sự kiện ở ${throttled[1]} ms rồi lại bị khoá; lặp lại như vậy ở ${throttled[2]} ms. Dù sự kiện tới dồn dập, hàm vẫn chạy <b>đều đặn</b>, tối đa một lần mỗi ${THROTTLE} ms.`);
+    push(500, -1, 500, `<b>Debounce ${DEBOUNCE} ms:</b> mỗi lần gõ phím, đồng hồ đếm ${DEBOUNCE} ms được đặt lại từ đầu, và hàm chỉ chạy khi đồng hồ đếm hết. Sáu phím đầu cách nhau 100 ms nên đồng hồ chưa lần nào đếm hết. Sau phím cuối của đợt này, ở 500 ms, đồng hồ sẽ đếm hết lúc ${debounced[0]} ms.`, restart);
+    push(debounced[0], -1, debounced[0], `Tới ${debounced[0]} ms vẫn không có phím mới nên đồng hồ đếm hết: hàm chạy <b>một lần</b> cho cả ${burst} phím, với nội dung mới nhất là <code>nguyen</code>.`, fire);
+    push(debounced[1], -1, debounced[1], `Hai phím <code>vu</code> lại đặt lại đồng hồ, nên lần gọi thứ hai rơi vào ${debounced[1]} ms. Tổng kết debounce: ${events.length} sự kiện gõ phím nhưng chỉ ${debounced.length} lần gọi, và lần gọi nào cũng xảy ra <b>sau khi người dùng ngừng</b> gõ.`, [...restart, ...fire]);
+    push(END, 100, 100, `<b>Throttle ${THROTTLE} ms:</b> hàm chạy ngay với sự kiện đầu tiên, ở ${throttled[0]} ms, rồi bị khoá ${THROTTLE} ms. Phím gõ ở 100 ms rơi vào lúc hàm đang bị khoá nên bị bỏ qua (ô mờ).`, gate);
+    push(END, 500, 500, `Hết thời gian khoá, hàm chạy với sự kiện ở ${throttled[1]} ms rồi lại bị khoá; lặp lại như vậy ở ${throttled[2]} ms. Dù sự kiện tới dồn dập, hàm vẫn chạy <b>đều đặn</b>, tối đa một lần mỗi ${THROTTLE} ms.`, gate);
     push(END, END, null, `Cùng ${events.length} sự kiện: debounce gọi ${debounced.length} lần, throttle gọi ${throttled.length} lần. Quy tắc: debounce chờ sự kiện ngừng rồi mới chạy (hợp với ô tìm kiếm); throttle chạy tối đa một lần mỗi khoảng thời gian (hợp với cuộn, kéo). Khoảng ${THROTTLE} ms tức tối đa ${1000 / THROTTLE} lần mỗi giây.`);
-    return { title: 'Debounce 300 ms và throttle 200 ms trên cùng chuỗi sự kiện', height: 276, steps };
+    return { title: 'Debounce 300 ms và throttle 200 ms trên cùng chuỗi sự kiện', height: 276, lang: 'JavaScript', code, steps };
   })());
 
   // ---------------------------------------------------------------- react-key-index
@@ -579,6 +751,32 @@
       { id: 'u3', name: 'Chi', typed: '300.000' },
     ];
     const steps = [];
+    // The drawing shows the <Row> line of each way; the listing adds where the state lives and what a deletion does.
+    const code = `function Row({ person }: { person: Person }) {
+  const [amount, setAmount] = useState(''); // state of a row
+  return (
+    <li>
+      {person.name}
+      <input value={amount}
+        onChange={(e) => setAmount(e.target.value)} />
+    </li>
+  );
+}
+
+// Way 1: the key is the position in the array
+people.map((person, index) => (
+  <Row key={index} person={person} />
+));
+// Way 2: the key is the stable id of the person
+people.map((person) => (
+  <Row key={person.id} person={person} />
+));
+
+// The user deletes An: the first item leaves the array
+setPeople(people.filter((person) => person.id !== 'u1'));`;
+    const at = lineFinder(code);
+    const state = at("useState('')");
+    const remove = at('setPeople(');
     // What React does with a list: a new element reuses the old row, and its state, that has the same key.
     const render = (list, keyOf, previous = []) => list.map((person, i) => {
       const key = keyOf(person, i);
@@ -596,17 +794,17 @@
       });
       return svg;
     }
-    const push = (svg, caption) => steps.push({ svg, caption });
+    const push = (svg, caption, marked) => steps.push({ svg, caption, line: marked });
     const head = (text) => mono(320, 18, text, 'bold');
 
     const plain = people.map((p) => ({ key: '?', name: p.name, state: p.typed, keyCls: 'dim', nameCls: '', stateCls: 'hi' }));
     push(head('<Row key={?} person={person} />') + panel(12, 'Danh sách đang hiển thị', plain)
       + D.text(320, 232, 'Số tiền đã gõ là state của từng dòng, không nằm trong mảng dữ liệu'),
-    'Màn hình chuyển tiền cho ba người, mỗi người một dòng. Số tiền vừa gõ nằm trong state của từng dòng, tức dữ liệu riêng React giữ cho dòng đó (ở đây là nội dung ô nhập), không nằm trong mảng dữ liệu. Giờ người dùng xoá An khỏi danh sách.');
+    'Màn hình chuyển tiền cho ba người, mỗi người một dòng. Số tiền vừa gõ nằm trong state của từng dòng, tức dữ liệu riêng React giữ cho dòng đó (ở đây là nội dung ô nhập), không nằm trong mảng dữ liệu. Giờ người dùng xoá An khỏi danh sách.', state);
 
     const modes = [
-      { code: 'key={index}', keyOf: (person, i) => String(i) },
-      { code: 'key={person.id}', keyOf: (person) => person.id },
+      { code: 'key={index}', keyOf: (person, i) => String(i), map: at('(person, index) =>', 'key={index}'), result: [...state, ...at('{person.name}', 'key={index}')] },
+      { code: 'key={person.id}', keyOf: (person) => person.id, map: at('people.map((person) =>', 'key={person.id}'), result: [...state, ...at('key={person.id}')] },
     ];
     const result = {};
     for (const mode of modes) {
@@ -629,17 +827,17 @@
 
       push(title + left(false) + D.text(320, 232, `Key của ba dòng: ${before.map((row) => row.key).join(', ')}`, 'hi'), mode === modes[0]
         ? `Cách 1: <code>key={index}</code>. Key là nhãn để React nhận ra từng dòng giữa hai lần render. Với cách này, key của mỗi dòng là vị trí của dòng trong mảng: ${before.map((row) => row.key).join(', ')}. Key gắn với <b>vị trí</b>, không gắn với người.`
-        : `Cách 2: <code>key={person.id}</code>. Key là id ổn định của từng người trong dữ liệu (không đổi theo vị trí): ${before.map((row) => row.key).join(', ')}. Key gắn với <b>người</b>: người chuyển tới vị trí nào thì key đi theo tới đó.`);
+        : `Cách 2: <code>key={person.id}</code>. Key là id ổn định của từng người trong dữ liệu (không đổi theo vị trí): ${before.map((row) => row.key).join(', ')}. Key gắn với <b>người</b>: người chuyển tới vị trí nào thì key đi theo tới đó.`, mode.map);
       push(title + left(true) + right(false) + links('hi')
         + D.text(320, 232, `React giữ dòng có key trùng, gỡ dòng có key ${lost[0].key}`, 'hi'), mode === modes[0]
         ? `Sau khi xoá An, mảng còn Bình và Chi, và hai người này nhận key ${after.map((row) => row.key).join(' và ')}. React so sánh theo key: hai key đó vẫn còn nên React <b>giữ lại</b> hai dòng đầu, kèm state của hai dòng đó; key ${lost[0].key} biến mất nên dòng cuối bị gỡ.`
-        : `Sau khi xoá An, mảng còn ${after.map((row) => row.key).join(' và ')}. React thấy key ${lost[0].key} biến mất nên gỡ đúng dòng của An. Hai key kia vẫn còn nên hai dòng tương ứng được giữ nguyên state và dời lên trên.`);
+        : `Sau khi xoá An, mảng còn ${after.map((row) => row.key).join(' và ')}. React thấy key ${lost[0].key} biến mất nên gỡ đúng dòng của An. Hai key kia vẫn còn nên hai dòng tương ứng được giữ nguyên state và dời lên trên.`, [...remove, ...mode.map]);
       push(title + left(true) + right(true) + links(wrong.length ? 'bad' : 'ok')
         + D.text(320, 232, wrong.length ? `${wrong.length} dòng mang số tiền của người khác; ${lost[0].state} của ${lost[0].person.name} bị mất` : `Số tiền ${lost[0].state} của ${lost[0].person.name} bị gỡ cùng dòng; các dòng còn lại đúng`, wrong.length ? 'bad' : 'ok'), mode === modes[0]
         ? `Kết quả: dòng có key 0 chỉ đổi tên thành ${after[0].person.name} nhưng vẫn giữ số ${after[0].state} đã gõ cho An; dòng của ${after[1].person.name} nhận ${after[1].state} đã gõ cho Bình; còn ${lost[0].state} của ${lost[0].person.name} bị mất. Tiền sắp bị chuyển nhầm người.`
-        : `Số tiền đi theo đúng người: ${after.map((row) => `${row.person.name} ${row.state}`).join(', ')}. Quy tắc: với danh sách có thể bị chèn, xoá hoặc sắp xếp lại, dùng id ổn định làm <code>key</code>, không dùng index.`);
+        : `Số tiền đi theo đúng người: ${after.map((row) => `${row.person.name} ${row.state}`).join(', ')}. Quy tắc: với danh sách có thể bị chèn, xoá hoặc sắp xếp lại, dùng id ổn định làm <code>key</code>, không dùng index.`, mode.result);
     }
     if (result['key={index}'].wrong.length !== 2 || result['key={person.id}'].wrong.length !== 0) throw new Error('react-key-index demo: unexpected reconciliation');
-    return { title: 'React key: index làm số tiền dính nhầm người', height: 250, steps };
+    return { title: 'React key: index làm số tiền dính nhầm người', height: 250, lang: 'TSX', code, steps };
   })());
 })();
